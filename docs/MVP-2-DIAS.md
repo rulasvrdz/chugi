@@ -119,7 +119,7 @@ CHUG-22 (QR rotativo) queda sin uso en v1. CHUG-14, 15, 16 y 22 tienen el códig
   - Privilegios: `anon` no ejecuta ninguna función nueva; `grant_stamp_nfc` solo `service_role`.
   *Listo cuando:* CI verde, aplicada en `sellos-app`, advisors explicados (§3.2), tipos regenerados, `configuracion-base-datos.md` §17 escrita.
 
-**S3 · pgTAP del canje.** Dep: S2. Ciclo completo: sellos FIFO, código de 6 dígitos, pedir otro código cancela el anterior y libera sellos, código vencido, doble canje, canje de otro negocio rechazado, bloqueo tras 10 fallas, el cliente no puede confirmar. Corregir lo que salga. *Listo:* defectos 1 a 3 de §14 marcados como resueltos en la doc.
+**S3 · pgTAP del canje.** Dep: S2. Ciclo completo: sellos FIFO, código de 6 dígitos, pedir otro código cancela el anterior y libera sellos, código vencido, doble canje, canje de otro negocio rechazado, bloqueo tras 10 fallas, el cliente no puede confirmar. Corregir lo que salga. *Listo:* defectos 1 a 3 de §14 marcados como resueltos en la doc. ✅ 2026-11-30: `supabase/tests/redemption_cycle.test.sql` (24 pruebas).
 
 **S4 · Seed demo.** Dep: S2. `scripts/seed-demo.ts` (`pnpm demo:seed`, reutiliza `scripts/create-business.ts`): 1 negocio, sucursal, **programa activo** (N=4, TTL 90 días, premio de ejemplo), 1 owner, 1 staff, 2 clientes (correo, `email_confirm`). Idempotente, imprime credenciales una sola vez, nunca datos reales, solo Supabase local o `sellos-app`. *Listo:* corre dos veces sin duplicar.
 
