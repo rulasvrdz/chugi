@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { expect, test } from '@playwright/test';
 import type { Database } from '../../src/lib/supabase/database.types';
 
-// Flujo de humo de CHUG-16: claim validado -> /sello -> grant_stamp. Corre contra un
+// Flujo de humo de CHUG-16: claim validado -> /sello -> grant_stamp_nfc. Corre contra un
 // proyecto real de Supabase (sellos-app / sellos-app-dev) y solo crea y borra datos
 // sintéticos propios. Sin estas variables se saltan las pruebas que usan la base.
 const url = process.env.E2E_SUPABASE_URL;

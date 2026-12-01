@@ -345,3 +345,21 @@ select vault.create_secret('<32 hex aleatorios>', 'sdm_app_master_<ref>');
 ```
 
 Genera cada valor con `openssl rand -hex 16`. Respalda las tres llaves en un gestor de contraseñas: sin ellas los tags programados con esa versión no se pueden volver a configurar.
+
+## 17. Delta 2: sello por QR del cliente (CHUG-47)
+
+Migración `20261201021001_delta_2_mvp_qr.sql`, aplicada en `sellos-app` el 2026-11-30 (PR #5). Detalle del producto en [`MVP-2-DIAS.md`](./MVP-2-DIAS.md).
+
+**Qué cambió**
+
+- `businesses.one_stamp_per_day` (default `false`). El índice único `visits_one_per_day` se reemplazó por el trigger `visits_stamp_limit`, que bloquea la fila del `enrollment` y lanza el mismo 23505 con el constraint `visits_one_per_day` (así `grant_stamp_nfc` no cambia).
+- `enrollments.qr_token` (64 hex, único). `authenticated` ya no tiene `SELECT` de tabla sobre `enrollments`, solo sobre `(id, business_id, customer_id, created_at)`: un `select *` da 42501. Tampoco puede insertar `qr_token`. El cliente obtiene su token con `get_my_card` y lo revoca con `rotate_qr_token`.
+- `visits.method` es una columna generada (con `tag_id` = `nfc`, sin tag = `qr`) y `visits.granted_by` guarda al staff que escaneó.
+- `profiles.birthdate` (se captura una vez; solo `service_role` la corrige), `marketing_opt_in` y `marketing_opt_in_at`, con el trigger `profiles_guard_changes` (los menores de 18 no activan marketing).
+- `grant_stamp(p_qr_token, p_location_id)` es el sello por QR para el staff; el NFC pasó a `grant_stamp_nfc` (solo `service_role`, sin llamadores en v1).
+- `request_redemption` y `confirm_redemption_by_code` reemplazan a `request_redemption`/`confirm_redemption`: código de 6 dígitos, `extensions.*` calificado y nombres de salida sin choque. Quedan resueltos los defectos de la §14. `redemptions.type` (`program` | `birthday`).
+- Tabla `promotions` con RLS: una política por comando; gerente y dueño escriben, el staff lee, el cliente enrolado solo ve las vigentes.
+
+**Advisors (`get_advisors`)**: sin cambios en INFO. En WARN, `authenticated_security_definer_function_executable` pasa a 7: `is_member_of`, `is_manager_of` y las 5 funciones de esta delta (`get_my_card`, `rotate_qr_token`, `grant_stamp`, `request_redemption`, `confirm_redemption_by_code`). Son intencionales: cada una valida `auth.uid()` o la membresía. `auth_leaked_password_protection` ya estaba.
+
+**Nota:** el trigger de tope diario corre antes de la política de INSERT de `visits`. Un cliente que intenta insertar un sello propio recibe 42501, salvo que ya tenga un sello ese día en su propio `enrollment`, caso en que ve 23505. No filtra datos ajenos.

@@ -371,7 +371,7 @@ Todas las tablas están vacías (sección 12), así que borrar columnas o recrea
 
 ### 4.5 Delta 2 (MVP por QR, 2026-11-30)
 
-SQL completo en [`mvp/delta-2.draft.sql`](./mvp/delta-2.draft.sql) (S2 lo convierte en migración). Resumen:
+SQL completo en [`supabase/migrations/20261201021001_delta_2_mvp_qr.sql`](../supabase/migrations/20261201021001_delta_2_mvp_qr.sql). Resumen:
 
 | Cambio | Detalle |
 | --- | --- |
