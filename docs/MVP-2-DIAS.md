@@ -81,6 +81,24 @@ Releí el SQL y el plan contra el repo y la base. Correcciones frente a lo que d
 
 Leyenda: **Dep** = depende de. Las que comparten dep pueden correr **en paralelo en sesiones separadas**, tocando archivos distintos.
 
+**Mapeo a Jira (proyecto `CHUG`, 2026-11-30).** Las stories nuevas llevan la etiqueta `mvp-qr`. Las existentes se reutilizaron con un comentario de alcance.
+
+| Story | Jira | Épica | Origen |
+| --- | --- | --- | --- |
+| S0 | CHUG-11 (parte Vercel) | CHUG-1 | Existente |
+| S1 | CHUG-46 | CHUG-1 | Nueva |
+| S2 | CHUG-47 | CHUG-1 | Nueva |
+| S3 | CHUG-20 (pgTAP del canje) | CHUG-5 | Existente |
+| S4 | CHUG-48 | CHUG-1 | Nueva |
+| S5 | CHUG-17 | CHUG-3 | Existente |
+| S6 | CHUG-18 | CHUG-3 | Existente |
+| S7 | CHUG-49 | CHUG-2 | Nueva |
+| S8 | CHUG-21 | CHUG-5 | Existente |
+| S9 | CHUG-26 (dashboard), CHUG-32 (promociones), CHUG-50 (toggle diario) | CHUG-4, CHUG-6 | Existentes y nueva |
+| S10 | CHUG-51 | CHUG-1 | Nueva |
+
+CHUG-22 (QR rotativo) queda sin uso en v1. CHUG-14, 15, 16 y 22 tienen el código hecho pero siguen en "Por hacer"; Raúl decide cuándo moverlas.
+
 ### Día 0 (paralelo, Raúl, sin código)
 
 **S0 · Prerrequisitos de entorno.** SMTP en Supabase Auth de `sellos-app` **con Gmail, temporal (hecho por Raúl; cambio de proveedor pendiente, p. ej. Resend con dominio verificado)** + plantilla de OTP con `{{ .Token }}` (código de 6 dígitos, no magic link). Site URL y redirects de `chugi.rulasvrdz.com` (y `http://127.0.0.1:3000` para local).
