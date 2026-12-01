@@ -14,6 +14,7 @@
     "test:e2e": "playwright test",
     "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts",
     "business:create": "tsx scripts/create-business.ts",
+    "demo:seed": "tsx scripts/seed-demo.ts",
     "tag:program": "tsx scripts/program-tag.ts"
   },
   "dependencies": {
