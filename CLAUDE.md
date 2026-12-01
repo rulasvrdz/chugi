@@ -5,9 +5,11 @@ Las credenciales de las cuentas de prueba (dueño y caja) están en @test-creden
 
 ## Qué es Chugi
 
-Plataforma de lealtad para negocios físicos: el cliente acerca su celular a un sello NFC en caja y suma una visita **sin descargar nada**.
-La tarjeta vive en Apple/Google Wallet y el premio se canjea con un código que valida el staff.
-El piloto corre con **1 restaurante**, solo web + Wallet, sobre una base multi-negocio.
+Plataforma de lealtad para negocios físicos: el cliente suma una visita **sin descargar nada**.
+**v1 (MVP, desde 2026-11-30):** la tarjeta es una web con un **QR fijo del cliente** que el staff escanea con la cámara de su celular; el premio se canjea con un código de 6 dígitos que el staff teclea. **El sello NFC en caja y las tarjetas de Apple/Google Wallet llegan en v1.1**; su código ya existe en el repo pero está desactivado (no se borra).
+El piloto corre con **1 restaurante**, solo web, sobre una base multi-negocio.
+
+**Plan vigente del MVP (léelo antes de tomar una story):** [`docs/MVP-2-DIAS.md`](docs/MVP-2-DIAS.md). Tiene las decisiones cerradas, las stories S0 a S10 con criterios y cómo retomar en otra sesión.
 
 **Docs clave (léelos antes de proponer cambios):**
 
@@ -17,7 +19,7 @@ El piloto corre con **1 restaurante**, solo web + Wallet, sobre una base multi-n
 
 ## Stack
 
-Next.js (App Router, TypeScript strict) en Vercel · Supabase (`sellos-app`: Postgres + RLS + Auth + Vault) · código de registro por **correo en desarrollo** (Supabase email OTP + SMTP de Resend) y por **WhatsApp en campo** (Twilio Verify), aislado en `src/lib/auth/otp.ts` con `AUTH_OTP_CHANNEL` · `passkit-generator` (Apple Wallet) · API de Google Wallet · Tailwind · Zod · Vitest · pgTAP · Playwright · pnpm.
+Next.js (App Router, TypeScript strict) en Vercel · Supabase (`sellos-app`: Postgres + RLS + Auth + Vault) · código de registro por **correo en desarrollo** (Supabase email OTP; SMTP de Gmail temporal, luego otro proveedor) y por **WhatsApp en campo** (Twilio Verify; el celular con números de prueba de Supabase es un paso intermedio), aislado en `src/lib/auth/otp.ts` con `AUTH_OTP_CHANNEL` (`email` | `phone-test` | `whatsapp`) · `qrcode` (dibuja el QR del cliente en el servidor) y `qr-scanner` (cámara del staff) · v1.1: `passkit-generator` (Apple Wallet), API de Google Wallet y NFC · Tailwind · Zod · Vitest · pgTAP · Playwright · pnpm.
 
 **Planes:** Vercel Hobby + Supabase Free hasta que Raúl indique el cambio a Pro. No propongas funciones que requieran plan de pago sin avisarlo.
 
@@ -39,8 +41,9 @@ Next.js (App Router, TypeScript strict) en Vercel · Supabase (`sellos-app`: Pos
 
 **Despliegue:**
 
-- Cada PR genera un preview en Vercel, conectado a `sellos-app-dev`.
-- La rama `dev` se publica en **`chugi.rulasvrdz.com`** (DNS en Cloudflare, modo "DNS only"), también con `sellos-app-dev`.
+- Cada PR genera un preview en Vercel, conectado a `sellos-app-dev` (hoy `sellos-app`, mientras no exista).
+- La rama `dev` se publica en **`chugi.rulasvrdz.com`** (DNS en Cloudflare, modo "DNS only"), con el mismo proyecto de Supabase.
+- Vercel (plan Hobby) es el despliegue decidido el 2026-11-30; confirmar en S0 de `docs/MVP-2-DIAS.md` que el proyecto existe.
 - Un merge a `main` despliega a producción (`sellos-app`, dominio por definir).
 - Las migraciones a producción (`sellos-app`) **solo las aplica Raúl**, después del merge a `main`. Claude nunca aplica migraciones ni ejecuta SQL de escritura contra producción, ni por CLI ni por MCP.
 - **Temporal, hasta nuevo aviso (indicado por Raúl el 2026-11-05):** `sellos-app` hace de entorno de desarrollo porque aún no existe `sellos-app-dev`. Mientras no haya clientes reales ni datos reales, Claude puede aplicar migraciones ahí con el MCP de Supabase, después de que el CI esté en verde. Al crear `sellos-app-dev` o cargar datos reales, esta excepción termina y vuelve a regir la regla anterior.
@@ -50,14 +53,15 @@ Next.js (App Router, TypeScript strict) en Vercel · Supabase (`sellos-app`: Pos
 ```
 src/
   app/
-    (cliente)/        t/ (validación del tap), q/ (QR de respaldo), sello/, registro/, tarjeta/, privacidad/
-    (panel)/          panel/ (dueño/gerente), caja/ (cuenta compartida de caja)
-    api/wallet/       apple/ (pase + web service PassKit), google/
+    (cliente)/        registro/, tarjeta/ (QR, progreso, canje), privacidad/
+                      NFC (desactivado en v1): t/ (validación del tap), sello/, q/ (QR rotativo de caja)
+    (panel)/          panel/ (dueño/gerente), caja/ (cuenta compartida: escáner de QR y canje)
+    api/wallet/       v1.1: apple/ (pase + web service PassKit), google/
   lib/
-    auth/             otp.ts (único lugar que sabe si el código va por correo o WhatsApp)
+    auth/             otp.ts (único lugar que sabe si el código va por correo, celular o WhatsApp)
     supabase/         server.ts, browser.ts, admin.ts (service_role: solo servidor)
-    sdm/              descifrado PICC, CMAC, diversificación de llaves
-    wallet/           apple/, google/, update.ts
+    stamp/, qr/, sdm/ NFC y QR rotativo (desactivados en v1)
+    wallet/           v1.1: apple/, google/, update.ts
   components/
 supabase/
   migrations/         una migración por cambio, nunca editar una ya aplicada
@@ -81,7 +85,8 @@ docs/
 ## Flujo de Git
 
 - **Una story de Jira = una rama `feature/CHUG-XX-descripcion-corta`**, que se integra a `dev` **sin PR**.
-- Las ramas salen de `dev` actualizado. Para bugs: `fix/CHUG-XX-…`. Para documentación sin story: `docs/…`.
+- **Sprint del MVP (desde 2026-11-30, decisión de Raúl):** cada story de `docs/MVP-2-DIAS.md` va por **PR hacia `dev`**, no por integración directa. Esto prevalece sobre la regla anterior mientras dure el sprint.
+- Las ramas salen de `dev` actualizado (haz `git fetch` primero: `dev` avanza entre sesiones). Para bugs: `fix/CHUG-XX-…`. Para documentación sin story: `docs/…`.
 - Al terminar la tarea: commit, push a `dev` y comentario en la tarea de Jira. No hace falta pedir aprobación previa a Raúl para ese commit y push.
 - **Nunca hacer push directo a `main`.** `dev → main` es un PR que aprueba Raúl.
 - Las migraciones necesarias se aplican solo en el entorno de dev (hoy `sellos-app`, después `sellos-app-dev`), con el CI en verde. Al final se informa qué migración se aplicó y qué modificó. Producción sigue siendo solo de Raúl.
@@ -102,10 +107,12 @@ docs/
 ## Datos personales (LFPDPPP)
 
 - **Chugi es el responsable** de los datos (hoy, Raúl Verduzco como persona física). El restaurante recibe una transferencia limitada a sus propios clientes.
-- **Mínimo necesario:** celular y nombre de pila opcional. **Nunca** ubicación del cliente, correo, fecha de nacimiento ni datos sensibles sin pasar por `PLAN.md` y el aviso de privacidad.
+- **Mínimo necesario:** celular (en desarrollo, correo), nombre de pila opcional y **fecha de cumpleaños** (para el regalo y la edad en estadísticas; bloqueada en la base tras capturarla). **Nunca** ubicación del cliente ni datos sensibles sin pasar por `PLAN.md` y el aviso de privacidad.
 - **El correo solo existe en desarrollo**, para cuentas de prueba. Todas se borran antes de abrir el registro a clientes reales.
-- **Nada de datos personales en logs**, errores ni analítica: se registran uuids internos, nunca el teléfono, el nombre ni los códigos de canje u OTP.
-- La caja y el dueño ven los teléfonos enmascarados (`•••• 1234`).
+- **Marketing:** consentimiento separado (`profiles.marketing_opt_in`, `marketing_opt_in_at`). Los menores de 18 pueden registrarse y sumar sellos, pero la base les bloquea el marketing, y nunca se muestran individualmente en estadísticas.
+- **Nada de datos personales en logs**, errores ni analítica: se registran uuids internos, nunca el teléfono, el nombre, la fecha de cumpleaños, el `qr_token` ni los códigos de canje u OTP.
+- El staff (cuenta de caja) ve el teléfono enmascarado (`•••• 1234`); **el dueño y el gerente lo ven completo**. La edad solo se muestra agregada por rangos.
+- El `qr_token` es un secreto del cliente: `authenticated` no lo puede leer por `select`; solo `get_my_card` se lo entrega a su dueño.
 - Las cuentas se borran tras 12 meses sin visitas, con aviso previo (`PLAN.md` §6.1).
 - Un dato nuevo, una finalidad nueva o un proveedor nuevo que reciba datos obliga a actualizar el inventario de `PLAN.md` §6 y el aviso.
 - No se usan datos reales de clientes en local ni en preview.
