@@ -48,8 +48,15 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-// Solo las rutas con login. Se amplía cuando existan más pantallas del cliente (/tarjeta).
+// Solo las rutas con login. /tarjeta llega en S6 y necesita el refresco de la sesión.
 // /sello y /registro lo necesitan para refrescar la sesión del cliente; no exigen login.
 export const config = {
-  matcher: ['/login', '/panel/:path*', '/caja/:path*', '/sello', '/registro'],
+  matcher: [
+    '/login',
+    '/panel/:path*',
+    '/caja/:path*',
+    '/sello',
+    '/registro',
+    '/tarjeta',
+  ],
 };
