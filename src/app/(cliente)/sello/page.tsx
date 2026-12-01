@@ -51,14 +51,14 @@ async function SelloContent({
   return <StampCard message={await collectStamp(claimId, user.id)} />;
 }
 
-// grant_stamp es idempotente: recargar la página devuelve el mismo resultado sin duplicar
+// grant_stamp_nfc es idempotente: recargar la página devuelve el mismo resultado sin duplicar
 // el sello. Un claim vencido o ya consumido nunca otorga uno nuevo. Los errores de la base
 // (por ejemplo, negocio sin programa activo) se muestran sin detalle y no se registran.
 async function collectStamp(
   claimId: string,
   userId: string,
 ): Promise<StampMessage> {
-  const { data, error } = await createAdminClient().rpc('grant_stamp', {
+  const { data, error } = await createAdminClient().rpc('grant_stamp_nfc', {
     p_claim_id: claimId,
     p_user_id: userId,
   });

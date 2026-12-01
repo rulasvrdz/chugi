@@ -84,6 +84,7 @@ export type Database = {
           id: string
           logo_path: string | null
           name: string
+          one_stamp_per_day: boolean
           slug: string
           status: string
           timezone: string
@@ -95,6 +96,7 @@ export type Database = {
           id?: string
           logo_path?: string | null
           name: string
+          one_stamp_per_day?: boolean
           slug: string
           status?: string
           timezone?: string
@@ -106,6 +108,7 @@ export type Database = {
           id?: string
           logo_path?: string | null
           name?: string
+          one_stamp_per_day?: boolean
           slug?: string
           status?: string
           timezone?: string
@@ -118,18 +121,21 @@ export type Database = {
           created_at: string
           customer_id: string
           id: string
+          qr_token: string
         }
         Insert: {
           business_id: string
           created_at?: string
           customer_id: string
           id?: string
+          qr_token?: string
         }
         Update: {
           business_id?: string
           created_at?: string
           customer_id?: string
           id?: string
+          qr_token?: string
         }
         Relationships: [
           {
@@ -226,33 +232,86 @@ export type Database = {
       }
       profiles: {
         Row: {
+          birthdate: string | null
           created_at: string
           deletion_notice_sent_at: string | null
           first_name: string | null
           id: string
           last_activity_at: string
+          marketing_opt_in: boolean
+          marketing_opt_in_at: string | null
           privacy_accepted_at: string | null
           privacy_notice_version: string | null
         }
         Insert: {
+          birthdate?: string | null
           created_at?: string
           deletion_notice_sent_at?: string | null
           first_name?: string | null
           id: string
           last_activity_at?: string
+          marketing_opt_in?: boolean
+          marketing_opt_in_at?: string | null
           privacy_accepted_at?: string | null
           privacy_notice_version?: string | null
         }
         Update: {
+          birthdate?: string | null
           created_at?: string
           deletion_notice_sent_at?: string | null
           first_name?: string | null
           id?: string
           last_activity_at?: string
+          marketing_opt_in?: boolean
+          marketing_opt_in_at?: string | null
           privacy_accepted_at?: string | null
           privacy_notice_version?: string | null
         }
         Relationships: []
+      }
+      promotions: {
+        Row: {
+          active: boolean
+          body: string | null
+          business_id: string
+          created_at: string
+          created_by: string | null
+          ends_at: string | null
+          id: string
+          starts_at: string
+          title: string
+        }
+        Insert: {
+          active?: boolean
+          body?: string | null
+          business_id: string
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          starts_at?: string
+          title: string
+        }
+        Update: {
+          active?: boolean
+          body?: string | null
+          business_id?: string
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          starts_at?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "promotions_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       redemptions: {
         Row: {
@@ -264,8 +323,9 @@ export type Database = {
           id: string
           redeemed_at: string | null
           redeemed_by: string | null
-          stamp_program_id: string
+          stamp_program_id: string | null
           status: Database["public"]["Enums"]["redemption_status"]
+          type: string
         }
         Insert: {
           business_id: string
@@ -276,8 +336,9 @@ export type Database = {
           id?: string
           redeemed_at?: string | null
           redeemed_by?: string | null
-          stamp_program_id: string
+          stamp_program_id?: string | null
           status?: Database["public"]["Enums"]["redemption_status"]
+          type?: string
         }
         Update: {
           business_id?: string
@@ -288,8 +349,9 @@ export type Database = {
           id?: string
           redeemed_at?: string | null
           redeemed_by?: string | null
-          stamp_program_id?: string
+          stamp_program_id?: string | null
           status?: Database["public"]["Enums"]["redemption_status"]
+          type?: string
         }
         Relationships: [
           {
@@ -436,8 +498,10 @@ export type Database = {
           created_at: string
           enrollment_id: string
           expires_at: string
+          granted_by: string | null
           id: string
           location_id: string
+          method: string | null
           redemption_id: string | null
           sdm_counter: number | null
           stamp_date: string
@@ -450,8 +514,10 @@ export type Database = {
           created_at?: string
           enrollment_id: string
           expires_at: string
+          granted_by?: string | null
           id?: string
           location_id: string
+          method?: string | null
           redemption_id?: string | null
           sdm_counter?: number | null
           stamp_date: string
@@ -464,8 +530,10 @@ export type Database = {
           created_at?: string
           enrollment_id?: string
           expires_at?: string
+          granted_by?: string | null
           id?: string
           location_id?: string
+          method?: string | null
           redemption_id?: string | null
           sdm_counter?: number | null
           stamp_date?: string
@@ -523,9 +591,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      confirm_redemption: {
-        Args: { p_code: string; p_redemption_id: string }
-        Returns: boolean
+      confirm_redemption_by_code: {
+        Args: { p_business_id: string; p_code: string }
+        Returns: {
+          confirm_customer_first_name: string
+          confirm_result: string
+          confirm_reward: string
+          confirm_type: string
+        }[]
       }
       create_qr_claim: {
         Args: {
@@ -540,6 +613,13 @@ export type Database = {
         Args: { p_counter: number; p_tag_id: string }
         Returns: string
       }
+      get_my_card: {
+        Args: { p_business_id: string }
+        Returns: {
+          card_enrollment_id: string
+          card_qr_token: string
+        }[]
+      }
       get_sdm_app_key: { Args: { p_key_ref: string }; Returns: string }
       get_sdm_keys: {
         Args: { p_key_ref: string }
@@ -549,6 +629,17 @@ export type Database = {
         }[]
       }
       grant_stamp: {
+        Args: { p_location_id?: string; p_qr_token: string }
+        Returns: {
+          customer_first_name: string
+          customer_phone_masked: string
+          reward: string
+          stamp_result: string
+          stamps_count: number
+          stamps_target: number
+        }[]
+      }
+      grant_stamp_nfc: {
         Args: { p_claim_id: string; p_user_id: string }
         Returns: {
           claim_result: string
@@ -562,11 +653,12 @@ export type Database = {
       request_redemption: {
         Args: { p_enrollment_id: string }
         Returns: {
-          code: string
-          expires_at: string
-          redemption_id: string
+          out_code: string
+          out_expires_at: string
+          out_redemption_id: string
         }[]
       }
+      rotate_qr_token: { Args: { p_enrollment_id: string }; Returns: string }
     }
     Enums: {
       member_role: "owner" | "manager" | "staff"

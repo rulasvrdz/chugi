@@ -1,7 +1,7 @@
 # Chugi: plan de acción definitivo del MVP (QR en v1, corte de 2 días)
 
 **Estado:** aprobado por Raúl el 2026-11-30 · **S1 en curso** (actualizar al avanzar) · Base: `origin/dev` en `ecf8b1c`, que ya incluye el NFC (CHUG-14, 15, 16) y el QR rotativo de caja (CHUG-22)
-**Fuente de verdad** para retomar el trabajo en otra sesión. El SQL de la delta 2 está en [`docs/mvp/delta-2.draft.sql`](./mvp/delta-2.draft.sql) (borrador no validado; S2 lo mueve a `supabase/migrations/`).
+**Fuente de verdad** para retomar el trabajo en otra sesión. La delta 2 ya es la migración [`20261201021001_delta_2_mvp_qr.sql`](../supabase/migrations/20261201021001_delta_2_mvp_qr.sql) (S2 ✅ 2026-11-30, aplicada en `sellos-app`).
 
 ---
 
@@ -63,7 +63,7 @@ Releí el SQL y el plan contra el repo y la base. Correcciones frente a lo que d
 
 ## 5. Migraciones
 
-- **Delta 2** `20261201000000_delta_2_mvp_qr.sql` (S2): SQL completo en el **Apéndice A** (ya con la corrección de edad). Hasta que S2 la mueva a `supabase/migrations/`, vive como `docs/mvp/delta-2.draft.sql` (S1) para que no la ejecute el CI.
+- **Delta 2** `20261201021001_delta_2_mvp_qr.sql` (S2 ✅ 2026-11-30, PR #5): ya está en `supabase/migrations/` y aplicada en `sellos-app`. Correcciones frente al borrador: `visits.method` es columna generada (con tag = nfc, sin tag = qr) y `authenticated` solo puede insertar `(business_id, customer_id)` en `enrollments`.
 - **Delta 3** (S9): `business_dashboard(p_business_id)` y `business_customers(p_business_id)`, `SECURITY DEFINER`, `is_manager_of`, `authenticated`.
   - Dashboard: registrados, visitas (7/30 días), sellos vigentes, canjes validados, con 2+ visitas en 30 días, edad **solo por rangos** (<18, 18-24, 25-34, 35-44, 45+).
   - Clientes: nombre de pila, teléfono **completo** (de `auth.users.phone`, null en desarrollo), visitas, última visita.
@@ -200,4 +200,4 @@ De `PENDIENTES-CHUG-2.md`, la sección 6 (`/registro` es un marcador de posició
 
 ## Apéndice A: delta 2
 
-Vive en [`docs/mvp/delta-2.draft.sql`](./mvp/delta-2.draft.sql). Cambios respecto al primer borrador: comprobación de edad corregida y cabecera con las pruebas a actualizar. **No validado contra Postgres**: la primera ejecución real es `supabase db reset` en S2.
+Vive en [`supabase/migrations/20261201021001_delta_2_mvp_qr.sql`](../supabase/migrations/20261201021001_delta_2_mvp_qr.sql). Validada con `supabase db reset` y `supabase test db` (192 pruebas) y aplicada en `sellos-app`.
