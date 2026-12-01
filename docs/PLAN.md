@@ -4,6 +4,8 @@
 
 **Base:** [`BRIEF.md`](./BRIEF.md) (producto) y [`configuracion-base-datos.md`](./configuracion-base-datos.md) (esquema ya aplicado en `sellos-app`). Este plan **reemplaza** la sección 13 "Próximas fases" de ese documento, que asumía una app nativa.
 
+> **Actualización 2026-11-30: el alcance de v1 cambió.** El sello es por **QR fijo del cliente que escanea el staff**; el **NFC y Wallet pasan a v1.1**. El plan vigente, con decisiones, stories y criterios, es [`MVP-2-DIAS.md`](./MVP-2-DIAS.md). Donde este documento lo contradiga (en particular §3.1, §3.3, §3.5 y §8), manda `MVP-2-DIAS.md`. Las secciones diferidas se conservan porque describen el código que ya existe y que volverá en v1.1.
+
 **Decisiones tomadas en esta fase:**
 
 | Tema | Decisión |
@@ -112,7 +114,20 @@ flowchart LR
 
 ## 3. Flujos de punta a punta
 
-### 3.1 Tap NFC sin app → validación en servidor → sello
+### 3.0 v1: QR fijo del cliente → el staff escanea → sello
+
+1. **Tarjeta del cliente** (`/tarjeta`, con sesión). El servidor llama `get_my_card(business_id)`, que crea el `enrollment` si falta y devuelve su `qr_token`: 64 hex aleatorios (244 bits), único y revocable. **Nunca el `user_id`.** El servidor dibuja el QR (`qrcode`, SVG) con el contenido `chugi:<token>`; el prefijo permite al escáner ignorar QR ajenos. `authenticated` no puede leer `enrollments.qr_token` con `select`; solo se obtiene por `get_my_card`.
+2. **Escaneo del staff** (`/caja`, cuenta compartida con rol `staff`). La cámara del navegador (`qr-scanner`, requiere HTTPS) lee el QR y llama la RPC `grant_stamp(p_qr_token)`, `SECURITY DEFINER`:
+   1. Exige sesión y que quien llama sea miembro del negocio dueño del token (`is_member_of`). Un token inexistente y uno de otro negocio dan el mismo error, para que nadie pueda enumerar tokens.
+   2. Busca el programa activo y la sucursal.
+   3. Inserta en `visits` con `method='qr'` y `granted_by=auth.uid()`. Si el negocio activó `one_stamp_per_day`, un trigger (que bloquea la fila del `enrollment`) rechaza el segundo sello del día en `America/Mexico_City` y la RPC responde `already_today`.
+   4. Escribe en `audit_log` (solo uuids y resultado) y devuelve el conteo, el premio, el nombre de pila y el teléfono enmascarado.
+3. **El cliente ve el sello** al recargar `/tarjeta`. Si junta N sellos, aparece **Canjear** (ver 3.4).
+4. **Revocar:** el cliente puede generar otro QR con `rotate_qr_token`; el anterior deja de funcionar.
+
+**Quién puede sellar:** solo el staff del negocio. Un cliente no puede insertar en `visits` (sin política de escritura) ni sellarse a sí mismo. El riesgo que queda es la colusión del staff (ver §5).
+
+### 3.1 Tap NFC sin app → validación en servidor → sello *(diferido a v1.1; código existente, desactivado)*
 
 **Qué graba el tag:** se programa una URL NDEF con SDM (Secure Dynamic Messaging) de esta forma:
 
@@ -171,6 +186,8 @@ sequenceDiagram
 
 ### 3.2 Registro con celular + código
 
+> **v1:** el cliente se registra en `/registro` con **correo + código de 6 dígitos** (Supabase email OTP; SMTP de Gmail temporal). El registro además captura la **fecha de cumpleaños** (una sola vez; la base la bloquea), el consentimiento del aviso de privacidad y, por separado, el de marketing. Los menores de 18 pueden registrarse y sumar sellos, con marketing bloqueado en la base. El flujo con celular y WhatsApp descrito abajo es el de campo.
+
 Objetivo: **menos de 30 s en caja**. Solo hay un registro por cliente y por plataforma, no por negocio.
 
 **Dos fases de canal, mismo flujo:**
@@ -207,7 +224,7 @@ El cambio está aislado en **un solo módulo** (`src/lib/auth/otp.ts`) y en la v
 | Alerta de gasto | **Usage Trigger a los $20 USD/mes** por correo | Twilio Console |
 | UX | La pantalla de registro solo se muestra con un claim válido (tap real en los últimos 10 min) | App |
 
-### 3.3 Tarjeta en Wallet y su actualización
+### 3.3 Tarjeta en Wallet y su actualización *(diferido a v1.1)*
 
 **Apple Wallet (`storeCard`):**
 
@@ -244,7 +261,7 @@ El cambio está aislado en **un solo módulo** (`src/lib/auth/otp.ts`) y en la v
 - **Cuenta del dueño o gerente** (rol `owner`/`manager`): personal. Configura N, premio, vigencia, promociones y ve métricas.
 - **Consecuencia en la auditoría:** `redeemed_by` y `audit_log` registran "Caja", no a la persona. Con un solo restaurante se acepta. Si el dueño lo pide, más adelante se crean cuentas por persona sin cambiar el esquema.
 
-### 3.5 Respaldo sin NFC: QR rotativo a solicitud de la caja
+### 3.5 Respaldo sin NFC: QR rotativo a solicitud de la caja *(reemplazado en v1 por el QR fijo del cliente, §3.0; el código de CHUG-22 queda sin uso)*
 
 Es para clientes cuyo celular no tiene NFC o lo tiene apagado. **Usa el mismo camino que el tap** (claim → `grant_stamp`), así que hereda el tope de 1 sello por día y la bitácora.
 
@@ -352,6 +369,24 @@ Todas las tablas están vacías (sección 12), así que borrar columnas o recrea
 
 **Regla para cada función nueva** (lección de la sección 11): `revoke execute … from public;` y después `grant` explícito solo al rol que corresponde. Después de cada migración se corre `get_advisors` y no se aceptan WARN nuevos.
 
+### 4.5 Delta 2 (MVP por QR, 2026-11-30)
+
+SQL completo en [`mvp/delta-2.draft.sql`](./mvp/delta-2.draft.sql) (S2 lo convierte en migración). Resumen:
+
+| Cambio | Detalle |
+| --- | --- |
+| `businesses.one_stamp_per_day` | boolean, default `false`. Sustituye al índice único `visits_one_per_day` por el trigger `visits_stamp_limit`, que lanza el mismo `23505` con el mismo nombre de constraint, así que el flujo NFC sigue funcionando. |
+| `enrollments.qr_token` | text único, 64 hex. SELECT de tabla revocado a `authenticated` y concedido solo sobre las otras columnas. RPC `get_my_card` y `rotate_qr_token`. |
+| `visits.method`, `visits.granted_by` | `method` en (`nfc`, `qr`). `nfc` exige tag y contador; `qr` los prohíbe. `granted_by` lo exige la RPC, no un CHECK, porque `on delete set null` lo dejaría en nulo al borrar al staff. |
+| `grant_stamp(p_qr_token, p_location_id)` | RPC nueva del staff (ver §3.0). La anterior, `grant_stamp(claim, user)`, pasa a **`grant_stamp_nfc`** (solo `service_role`). |
+| `profiles.birthdate` | Se captura una vez (null → valor); el trigger `guard_profile_changes` impide cambiarla a quien no sea `service_role` y rechaza fechas futuras. |
+| `profiles.marketing_opt_in`, `marketing_opt_in_at` | Consentimiento separado. El trigger rechaza `marketing_opt_in` en menores de 18 y fija `marketing_opt_in_at` al último cambio. |
+| `redemptions.type` | `program` o `birthday`; `stamp_program_id` pasa a nullable (el regalo no consume sellos) con CHECK que lo exige solo para `program`. |
+| Canje corregido | `request_redemption` reescrita (código de 6 dígitos, `extensions.crypt`, nombres de salida sin choque) y `confirm_redemption_by_code(p_business_id, p_code)` reemplaza a `confirm_redemption`: valida membresía, escribe en `audit_log` y bloquea tras 10 fallas en 10 minutos. Resuelve los defectos 1 a 3 de `configuracion-base-datos.md` §14. |
+| `promotions` | Tabla con RLS: manager/owner CRUD, staff lee, cliente enrolado lee las activas y vigentes. Una política por comando. |
+| Ganchos (sin implementar) | `marketing_opt_in(_at)`, `last_activity_at` e índice `visits(enrollment_id, created_at desc)` para el recordatorio a inactivos de 7+ días. Límites de envío (1 por semana on demand) irán en `notification_log`, que **no** se crea todavía junto con `notification_campaigns` y `wallet_passes`. |
+| Delta 3 (S9) | `business_dashboard` y `business_customers`, solo `is_manager_of`. |
+
 ---
 
 ## 5. Antifraude y seguridad: qué protege cada capa
@@ -370,7 +405,19 @@ Todas las tablas están vacías (sección 12), así que borrar columnas o recrea
 | **Wallet** | Que un tercero pida o actualice pases ajenos | `authenticationToken` por pase (HMAC) en el web service de Apple. Generar pases exige sesión del dueño del enrollment. Las credenciales de Google y Apple solo viven en el servidor. |
 | **Secretos** | Fuga de llaves | Llaves SDM en Vault. Certificado Apple, llave de Google, `SUPABASE_SERVICE_ROLE_KEY` y `PASS_AUTH_SECRET` en variables de entorno de Vercel (sensibles). Nada en el repo. Módulos con `service_role` marcados `import 'server-only'`. |
 
-**Riesgo residual aceptado:** si alguien toca el tag y **no abre** la URL, sino que la reenvía al instante a otra persona, esa persona podría cobrar el sello sin estar presente. El tope de 1 por día, el tag a la vista del staff y la bitácora de `tap_claims` lo hacen poco rentable. Lo revisamos con datos del piloto.
+**Capas del MVP por QR (v1):**
+
+| Capa | Protege contra | Mecanismo |
+| --- | --- | --- |
+| **`qr_token` opaco** | Falsificar un QR o deducir a quién pertenece | 244 bits aleatorios, nunca el `user_id`, no legible por `select`, revocable con `rotate_qr_token` |
+| **Solo el staff sella** | Que un cliente se otorgue sellos o los regale | `grant_stamp` exige `is_member_of`; `visits` no tiene política de escritura para `authenticated`; token inexistente y de otro negocio dan el mismo error |
+| **Tope diario opcional** | Abuso de sellos en una sola visita | `one_stamp_per_day` por negocio, con trigger que serializa por `enrollment` |
+| **Auditoría** | Detectar patrones del staff | Cada sello y cada intento fallido de canje van a `audit_log` con uuids y resultado, sin PII |
+| **Canje** | Adivinar el código | 6 dígitos, 5 min de vida, hasheado con bcrypt, 10 fallas en 10 min bloquean al usuario |
+
+**Riesgo residual de v1: colusión del staff.** Con la cuenta compartida "Caja", un empleado puede escanear QR sin que haya cliente presente y `audit_log` dice "Caja", no quién fue. Se acepta en el piloto. Mitigación futura: cuentas por persona, alertas antifraude y métricas de sellos por hora (backlog).
+
+**Riesgo residual del NFC (v1.1):** si alguien toca el tag y **no abre** la URL, sino que la reenvía al instante a otra persona, esa persona podría cobrar el sello sin estar presente. El tope de 1 por día, el tag a la vista del staff y la bitácora de `tap_claims` lo hacen poco rentable. Lo revisamos con datos del piloto.
 
 ---
 
@@ -387,13 +434,18 @@ Aplica la **Ley Federal de Protección de Datos Personales en Posesión de los P
 | Número celular | `auth.users.phone` | Identificar la cuenta y enviar el código (primaria) | Mientras la cuenta esté activa. Se elimina a los **12 meses sin visitas, con aviso previo** (ver abajo), o al ejercer derechos ARCO. |
 | Correo (**solo en desarrollo**) | `auth.users.email` | Iniciar sesión de cuentas de prueba del equipo y testers | Se borran **todas** antes de abrir el registro a clientes reales. Ningún cliente real da su correo. |
 | Nombre de pila (opcional) | `profiles.first_name` | Personalizar la tarjeta y el saludo en caja (primaria) | Igual que la cuenta |
+| Fecha de cumpleaños | `profiles.birthdate` | Regalo de cumpleaños y edad en estadísticas **agregadas por rango** (primaria). Se captura una sola vez y no se puede cambiar. | Igual que la cuenta. El dueño y el gerente no ven la fecha, solo rangos de edad. |
+| Consentimiento de marketing | `profiles.marketing_opt_in`, `marketing_opt_in_at` | Avisos y promociones por Wallet (secundaria, separada del aviso general, revocable). Bloqueado para menores de 18. | Igual que la cuenta |
+| Token del QR | `enrollments.qr_token` | Identificar al cliente ante el staff sin exponer su `user_id` (primaria). Secreto del cliente. | Igual que la cuenta; revocable con `rotate_qr_token` |
 | Visitas (fecha y negocio) | `visits` | Otorgar sellos y premios, y métricas de recurrencia para el dueño (primaria) | Igual que la cuenta. Al eliminar la cuenta, las métricas agregadas pueden quedar anonimizadas. |
 | Canjes | `redemptions`, `audit_log` | Entregar el premio y evitar fraude (primaria) | Igual que la cuenta |
 | Aceptación del aviso | `profiles.privacy_*` | Demostrar el consentimiento | Igual que la cuenta |
 | Identificadores de Wallet (`device_library_id`, `push_token`) | `apple_device_registrations` | Actualizar la tarjeta (primaria) | Se borran cuando el dispositivo quita el pase |
 | Cookie de sesión | Navegador | Mantener la sesión entre visitas | Hasta cerrar sesión o expirar |
 
-**No se recaba:** ubicación del cliente, correo (salvo las cuentas de prueba en desarrollo), fecha de nacimiento, datos de pago ni datos sensibles. El **staff** ve el teléfono enmascarado (últimos 4 dígitos), nunca completo.
+**No se recaba:** ubicación del cliente, correo (salvo las cuentas de prueba en desarrollo), datos de pago ni datos sensibles. La fecha de cumpleaños sí se recaba desde el 2026-11-30 (finalidad: regalo y estadísticas por rango). El **staff** (cuenta de caja) ve el teléfono enmascarado (últimos 4 dígitos); **el dueño y el gerente lo ven completo**, porque son quienes reciben la transferencia de datos de sus propios clientes (§6, "Roles") y deben poder contactarlos para el programa. Nunca se muestra la edad de una persona, solo conteos por rango (<18, 18-24, 25-34, 35-44, 45+).
+
+**Menores de 18 (propuesta, pendiente de revisión legal):** pueden registrarse y sumar sellos, con una casilla "mi tutor autoriza"; la base les bloquea `marketing_opt_in`; no aparecen individualizados en estadísticas. El aviso de privacidad debe declararlo.
 
 **Borrado por inactividad con aviso previo:**
 
@@ -449,6 +501,8 @@ Costos en USD, estimados a oct 2026. **Hay que confirmar los precios vigentes al
 ---
 
 ## 8. Orden de construcción (rebanadas verticales)
+
+> **Vigente para v1:** el corte de 2 días de [`MVP-2-DIAS.md`](./MVP-2-DIAS.md) §7 (stories S0 a S10). La tabla de abajo es el plan original con NFC y se conserva como referencia de v1.1.
 
 Cada rebanada termina en algo **desplegado y usable de punta a punta**, no en una capa suelta. Las stories ya están creadas en Jira, en el proyecto `CHUG` (épicas CHUG-1 a CHUG-8, historias y tareas CHUG-9 a CHUG-45).
 
