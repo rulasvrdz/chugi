@@ -24,6 +24,9 @@ alter table public.enrollments
 -- Consecuencia: `select *` sobre enrollments da 42501 para authenticated (hay que listar columnas).
 revoke select on public.enrollments from anon, authenticated;
 grant select (id, business_id, customer_id, created_at) on public.enrollments to authenticated;
+-- El cliente no elige su token: solo puede insertar estas columnas (qr_token usa su default).
+revoke insert on public.enrollments from anon, authenticated;
+grant insert (business_id, customer_id) on public.enrollments to authenticated;
 
 -- Crea (si hace falta) el enrollment del cliente y devuelve su tarjeta.
 create function public.get_my_card(p_business_id uuid)
@@ -125,16 +128,12 @@ create trigger profiles_guard_changes
   for each row execute function public.guard_profile_changes();
 
 -- 4. visits: método y quién otorgó el sello -----------------------------------------------------
+-- method se calcula: con tag es NFC, sin tag es QR. Así grant_stamp_nfc y los insert existentes no
+-- cambian y nadie puede declarar un método falso. tag y contador ya van juntos (delta 1).
 alter table public.visits
-  add column method text not null default 'nfc' check (method in ('nfc', 'qr')),
-  add column granted_by uuid references auth.users (id) on delete set null,
-  -- tag y contador siguen juntos (delta 1). nfc los exige; qr los prohíbe. granted_by se exige
-  -- en la RPC, no aquí: on delete set null lo dejaría en null al borrar la cuenta del staff.
-  add constraint visits_method_fields check (
-    (method = 'nfc' and tag_id is not null and sdm_counter is not null)
-    or (method = 'qr' and tag_id is null and sdm_counter is null)
-  );
-alter table public.visits alter column method drop default;
+  add column method text generated always as (case when tag_id is null then 'qr' else 'nfc' end) stored,
+  add column granted_by uuid references auth.users (id) on delete set null;
+-- granted_by lo exige la RPC del QR del cliente, no un check: on delete set null lo dejaría nulo.
 
 create index visits_granted_by_idx on public.visits (granted_by);
 -- Gancho para el recordatorio de "inactivos 7+ días" (notificaciones, después del corte).
@@ -238,10 +237,10 @@ begin
   begin
     insert into public.visits (
       business_id, enrollment_id, location_id, stamp_program_id,
-      method, granted_by, status, expires_at)
+      granted_by, status, expires_at)
     values (
       v_enrollment.business_id, v_enrollment.id, v_location_id, v_program.id,
-      'qr', v_uid, 'confirmed', now() + make_interval(days => v_program.stamp_ttl_days))
+      v_uid, 'confirmed', now() + make_interval(days => v_program.stamp_ttl_days))
     returning id into v_visit_id;
     v_result := 'granted';
   exception when unique_violation then

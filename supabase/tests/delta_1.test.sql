@@ -39,7 +39,11 @@ insert into public.enrollments (id, business_id, customer_id) values
   ('00000000-0000-0000-0000-000000000035', '00000000-0000-0000-0000-000000000021',
    '00000000-0000-0000-0000-000000000014');
 
--- Claims para grant_stamp: 41 y 42 vigentes, 43 vencido, 44 QR de X, 45 QR de Y (sin programa)
+-- Delta 2: el tope de 1 sello por día es opcional; estas pruebas lo necesitan encendido
+update public.businesses set one_stamp_per_day = true
+  where id = '00000000-0000-0000-0000-000000000021';
+
+-- Claims para grant_stamp_nfc: 41 y 42 vigentes, 43 vencido, 44 QR de X, 45 QR de Y (sin programa)
 insert into public.tap_claims (id, source, tag_id, business_id, location_id, sdm_counter, expires_at) values
   ('00000000-0000-0000-0000-000000000041', 'nfc', '00000000-0000-0000-0000-000000000032',
    '00000000-0000-0000-0000-000000000021', '00000000-0000-0000-0000-000000000031', 100, now() + interval '10 minutes'),
@@ -147,13 +151,13 @@ select throws_ok($$select * from public.get_sdm_keys('v2')$$,
 
 -- grant_stamp -------------------------------------------------------------------------------
 select results_eq(
-  $$select * from public.grant_stamp('00000000-0000-0000-0000-000000000041', '00000000-0000-0000-0000-000000000011')$$,
+  $$select * from public.grant_stamp_nfc('00000000-0000-0000-0000-000000000041', '00000000-0000-0000-0000-000000000011')$$,
   $$values ('granted'::text, 1, 3, 'Café gratis'::text)$$,
-  'grant_stamp: primer sello del día = granted');
+  'grant_stamp_nfc: primer sello del día = granted');
 select results_eq(
-  $$select * from public.grant_stamp('00000000-0000-0000-0000-000000000042', '00000000-0000-0000-0000-000000000011')$$,
+  $$select * from public.grant_stamp_nfc('00000000-0000-0000-0000-000000000042', '00000000-0000-0000-0000-000000000011')$$,
   $$values ('already_today'::text, 1, 3, 'Café gratis'::text)$$,
-  'grant_stamp: segundo claim el mismo día = already_today');
+  'grant_stamp_nfc: segundo claim el mismo día = already_today');
 select is((select count(*) from public.visits v join public.enrollments e on e.id = v.enrollment_id
            where e.customer_id = '00000000-0000-0000-0000-000000000011')::int,
   1, 'dos claims el mismo día dejan una sola visita');
@@ -162,32 +166,32 @@ select is((select result from public.tap_claims where id = '00000000-0000-0000-0
 select isnt((select visit_id from public.tap_claims where id = '00000000-0000-0000-0000-000000000041'),
   null::uuid, 'el claim otorgado queda ligado a su visita');
 select results_eq(
-  $$select * from public.grant_stamp('00000000-0000-0000-0000-000000000041', '00000000-0000-0000-0000-000000000011')$$,
+  $$select * from public.grant_stamp_nfc('00000000-0000-0000-0000-000000000041', '00000000-0000-0000-0000-000000000011')$$,
   $$values ('granted'::text, 1, 3, 'Café gratis'::text)$$,
-  'grant_stamp: reintentar un claim consumido devuelve el mismo resultado');
+  'grant_stamp_nfc: reintentar un claim consumido devuelve el mismo resultado');
 select is((select count(*) from public.visits v join public.enrollments e on e.id = v.enrollment_id
            where e.customer_id = '00000000-0000-0000-0000-000000000011')::int,
   1, 'reintentar un claim consumido no crea otra visita');
 select results_eq(
-  $$select * from public.grant_stamp('00000000-0000-0000-0000-000000000043', '00000000-0000-0000-0000-000000000011')$$,
+  $$select * from public.grant_stamp_nfc('00000000-0000-0000-0000-000000000043', '00000000-0000-0000-0000-000000000011')$$,
   $$values ('expired'::text, 1, 3, 'Café gratis'::text)$$,
-  'grant_stamp: claim vencido = expired');
+  'grant_stamp_nfc: claim vencido = expired');
 select is((select result from public.tap_claims where id = '00000000-0000-0000-0000-000000000043'),
   'expired', 'el claim vencido queda consumido con expired');
 select throws_ok(
-  $$select * from public.grant_stamp('00000000-0000-0000-0000-0000000000ff', '00000000-0000-0000-0000-000000000011')$$,
-  'P0001', 'claim not found', 'grant_stamp: claim inexistente lanza error');
+  $$select * from public.grant_stamp_nfc('00000000-0000-0000-0000-0000000000ff', '00000000-0000-0000-0000-000000000011')$$,
+  'P0001', 'claim not found', 'grant_stamp_nfc: claim inexistente lanza error');
 select throws_ok(
-  $$select * from public.grant_stamp('00000000-0000-0000-0000-000000000045', '00000000-0000-0000-0000-000000000011')$$,
-  'P0001', 'no active stamp program', 'grant_stamp: sin programa activo lanza error');
+  $$select * from public.grant_stamp_nfc('00000000-0000-0000-0000-000000000045', '00000000-0000-0000-0000-000000000011')$$,
+  'P0001', 'no active stamp program', 'grant_stamp_nfc: sin programa activo lanza error');
 select is((select consumed_at from public.tap_claims where id = '00000000-0000-0000-0000-000000000045'),
   null::timestamptz, 'sin programa activo el claim no se consume');
 update public.profiles set last_activity_at = now() - interval '30 days'
   where id = '00000000-0000-0000-0000-000000000012';
 select results_eq(
-  $$select * from public.grant_stamp('00000000-0000-0000-0000-000000000044', '00000000-0000-0000-0000-000000000012')$$,
+  $$select * from public.grant_stamp_nfc('00000000-0000-0000-0000-000000000044', '00000000-0000-0000-0000-000000000012')$$,
   $$values ('granted'::text, 1, 3, 'Café gratis'::text)$$,
-  'grant_stamp: sello por QR = granted');
+  'grant_stamp_nfc: sello por QR = granted');
 select is((select v.tag_id from public.visits v join public.enrollments e on e.id = v.enrollment_id
            where e.customer_id = '00000000-0000-0000-0000-000000000012'),
   null::uuid, 'el sello por QR no tiene tag');
@@ -258,8 +262,8 @@ select is((select array_agg(r order by r) from unnest(array['anon', 'authenticat
            where has_function_privilege(r, 'public.get_sdm_keys(text)', 'execute')),
   array['service_role'], 'get_sdm_keys: solo service_role');
 select is((select array_agg(r order by r) from unnest(array['anon', 'authenticated', 'service_role']) r
-           where has_function_privilege(r, 'public.grant_stamp(uuid, uuid)', 'execute')),
-  array['service_role'], 'grant_stamp: solo service_role');
+           where has_function_privilege(r, 'public.grant_stamp_nfc(uuid, uuid)', 'execute')),
+  array['service_role'], 'grant_stamp_nfc: solo service_role');
 select is((select array_agg(r order by r) from unnest(array['anon', 'authenticated', 'service_role']) r
            where has_function_privilege(r, 'public.validate_business_timezone()', 'execute')),
   array['service_role'], 'validate_business_timezone: solo service_role');
@@ -281,8 +285,8 @@ select throws_ok(
             'aaaaaaaa-0000-0000-0000-0000000000f2')$$,
   '42501', null, 'authenticated no puede insertar en tap_claims');
 select throws_ok(
-  $$select * from public.grant_stamp('00000000-0000-0000-0000-000000000045', '00000000-0000-0000-0000-000000000011')$$,
-  '42501', null, 'authenticated no puede ejecutar grant_stamp');
+  $$select * from public.grant_stamp_nfc('00000000-0000-0000-0000-000000000045', '00000000-0000-0000-0000-000000000011')$$,
+  '42501', null, 'authenticated no puede ejecutar grant_stamp_nfc');
 
 reset role;
 set local role anon;
