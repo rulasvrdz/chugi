@@ -23,9 +23,8 @@ export function describeCardStatus({
 }: CardProgress): CardStatus {
   const ready = stamps >= required;
 
-  // TODO(human): decide el tono de cada estado (2 a 10 líneas). Los textos de abajo son un
-  // valor por defecto que funciona. Estados a considerar: 0 sellos (primera visita),
-  // avance intermedio, a 1 sello de ganar, y premio listo. `ready` no se debe tocar.
+  // Textos provisionales: se pueden afinar (primera visita, a un sello de ganar) sin tocar
+  // `ready`, que es lo único que habilita Canjear.
   if (ready) {
     return {
       title: '¡Tu premio está listo!',
