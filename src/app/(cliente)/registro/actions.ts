@@ -2,6 +2,8 @@
 
 import { redirect } from 'next/navigation';
 import { sendCode, verifyCode } from '@/lib/auth/otp';
+import { describeEnrollError } from '@/lib/card/errors';
+import { parseBusinessParam } from '@/lib/card/join-link';
 import {
   PRIVACY_NOTICE_VERSION,
   emailSchema,
@@ -90,6 +92,20 @@ export async function completeRegistration(
       })
       .eq('id', userId);
     if (error) return { step: 'code', email, error: GENERIC_ERROR };
+  }
+
+  // Inscripción: el QR de alta del negocio trae su id. get_my_card crea la inscripción si no
+  // existe (idempotente) y la base valida que el negocio exista y esté activo. Si falla aquí,
+  // el cliente puede reintentar con el mismo formulario: el perfil ya quedó guardado y la
+  // sesión sigue abierta (ver "Si el código ya se usó", arriba).
+  const businessId = parseBusinessParam(formData.get('negocio'));
+  if (businessId) {
+    const { error } = await supabase.rpc('get_my_card', {
+      p_business_id: businessId,
+    });
+    if (error) {
+      return { step: 'code', email, error: describeEnrollError(error.message) };
+    }
   }
 
   redirect('/tarjeta');

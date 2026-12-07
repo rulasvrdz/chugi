@@ -1,6 +1,6 @@
 # Chugi: plan de acción definitivo del MVP (QR en v1, corte de 2 días)
 
-**Estado:** aprobado por Raúl el 2026-11-30 · **S0 a S5 hechas; sigue S6** (actualizar al avanzar) · Base: `origin/dev` en `ecf8b1c`, que ya incluye el NFC (CHUG-14, 15, 16) y el QR rotativo de caja (CHUG-22)
+**Estado:** aprobado por Raúl el 2026-11-30 · **S0 a S6 hechas; sigue S7** (actualizar al avanzar) · Base: `origin/dev` en `ecf8b1c`, que ya incluye el NFC (CHUG-14, 15, 16) y el QR rotativo de caja (CHUG-22)
 **Fuente de verdad** para retomar el trabajo en otra sesión. La delta 2 ya es la migración [`20261201021001_delta_2_mvp_qr.sql`](../supabase/migrations/20261201021001_delta_2_mvp_qr.sql) (S2 ✅ 2026-11-30, aplicada en `sellos-app`).
 
 ---
@@ -15,6 +15,7 @@ Riesgos siempre presentes: fraude o duplicación de sellos, privacidad (LFPDPPP)
 
 | Tema | Decisión |
 | --- | --- |
+| Alta del cliente | El cliente se inscribe escaneando el **QR de alta del negocio**, que el dueño genera en su dashboard (S9): abre `/registro?negocio=<business_id>`. El id es un uuid público (no un secreto). Al terminar el registro se llama `get_my_card(business_id)`, que crea la inscripción, y el cliente llega a `/tarjeta`. Decidido por Raúl el 2026-12-07. |
 | Sello | QR fijo del cliente (`enrollments.qr_token`, opaco, aleatorio, revocable; nunca el `user_id`). Lo escanea el staff y llama `grant_stamp(p_qr_token)`. |
 | NFC | **No se borra, se desactiva.** El código ya existe en `dev` (ver §4 y §12). Para v1 no se enlaza ni se prueba: la caja deja de mostrar el QR rotativo, nadie programa tags y `QR_SECRET` deja de ser necesario. Las rutas `/t`, `/q` y `/sello` y las tablas y RPC quedan. `grant_stamp(uuid, uuid)` pasa a `grant_stamp_nfc` y se actualiza su único llamador (`/sello`). Sin feature flags (piloto): "desactivado" significa que nada lo enlaza. Regresa en v1.1. |
 | Sellos por día | Varios por defecto. `businesses.one_stamp_per_day` (default `false`) lo limita; zona `America/Mexico_City` (ya existe `stamp_date`). |
@@ -128,6 +129,8 @@ CHUG-22 (QR rotativo) queda sin uso en v1. CHUG-14, 15, 16 y 22 tienen el códig
 **S5 · Registro del cliente.** Dep: S2 (tipos), S0. Reemplaza el marcador de `src/app/(cliente)/registro/page.tsx`. `src/lib/auth/otp.ts` con `AUTH_OTP_CHANNEL=email` (el módulo aísla el canal), `/registro` (correo → código de 6 dígitos con `autocomplete="one-time-code"`), captura de **cumpleaños** (única vez; aviso de que no se podrá cambiar), consentimiento del aviso de privacidad (`privacy_*`), casilla de marketing separada (oculta/forzada en `false` para menores) y casilla de tutor para menores; añadir `/tarjeta` al `matcher` de `src/proxy.ts` (`/registro` y `/sello` ya están); `/privacidad` con aviso simplificado. Validación con Zod. *Listo:* un cliente nuevo se registra de punta a punta; cambiar la fecha desde el cliente de Supabase falla. 2026-11-30: código y pruebas unitarias listos (PR de CHUG-17); ✅ 2026-12-07: probado a mano en `chugi.rulasvrdz.com` con un correo real; al terminar el registro redirige a `/tarjeta`, que es S6 y aún no existe (404 esperado).
 
 **S6 · `/tarjeta`.** Dep: S2, S4. Server Component: llama `get_my_card`, dibuja el QR **en el servidor** con `qrcode` (ya instalado por CHUG-22; SVG, contenido `chugi:<token>`), progreso `k de N`, promociones activas, botón **Canjear** (llama `request_redemption`, muestra los 6 dígitos grandes con cuenta regresiva de 5 min) y "Generar QR nuevo" (`rotate_qr_token`). Sin PII en logs. *Listo:* con un cliente del seed se ve el QR y el progreso.
+*Avance 2026-12-07 (CHUG-18):* implementada. `/registro` acepta `?negocio=<uuid>` (validado con Zod, campo oculto en los dos pasos) e inscribe al terminar; `/tarjeta` lee la primera inscripción del cliente (piloto de 1 negocio), cuenta como disponibles los sellos libres o amarrados a un canje `pending` o `expired` (si no, un código vencido dejaría al cliente en "0 sellos" y sin poder pedir otro), y redirige a `/registro` sin sesión. El texto de estado vive en `src/lib/card/status.ts` (provisional; se afina cuando Raúl quiera). Sin migraciones.
+✅ 2026-12-07 (PR #10): probado por Raúl en el preview con el link del negocio y 4 sellos de prueba: alta, QR, progreso, código de 6 dígitos, generar otro código y generar QR nuevo. El código no sobrevive a una recarga (la base solo guarda su hash); se pide otro. No se probó en pantalla el vencimiento a los 5 min (cubierto por pruebas unitarias).
 
 ### Día 2
 
@@ -135,7 +138,7 @@ CHUG-22 (QR rotativo) queda sin uso en v1. CHUG-14, 15, 16 y 22 tienen el códig
 
 **S8 · `/caja` canje.** Dep: S2, S3. Teclado numérico de 6 dígitos → `confirm_redemption_by_code` → "✅ Premio válido: <premio>" o el motivo; mensaje de `rate_limited`. *Listo:* el canje del cliente se confirma y sus sellos quedan consumidos.
 
-**S9 · Dashboard del dueño.** Dep: S2. Migración delta 3 + pgTAP (el staff **no** puede ejecutarlas; otro negocio tampoco), `/panel` con métricas de solo lectura, lista de clientes (teléfono completo para owner/manager), **CRUD de promociones** y el **toggle "1 sello por día"** (`update businesses`, ya cubierto por RLS de managers). Edad solo por rangos. *Listo:* el dueño ve cifras que coinciden con el seed y puede crear/pausar una promoción y activar el toggle.
+**S9 · Dashboard del dueño.** Dep: S2. Migración delta 3 + pgTAP (el staff **no** puede ejecutarlas; otro negocio tampoco), `/panel` con métricas de solo lectura, lista de clientes (teléfono completo para owner/manager), **CRUD de promociones** y el **toggle "1 sello por día"** (`update businesses`, ya cubierto por RLS de managers). Edad solo por rangos. **QR de alta del negocio:** `/panel` muestra el QR (y el link para imprimir) de `https://<dominio>/registro?negocio=<business_id>`, solo para owner y manager; es la única forma de que un cliente se inscriba. *Listo:* el dueño ve cifras que coinciden con el seed, puede crear/pausar una promoción, activar el toggle y descargar el QR de alta, y un cliente nuevo que lo escanea llega a su tarjeta.
 
 **S10 · Cierre y prueba punta a punta.** Dep: S5 a S9. Recorrido real desde el celular (§9), Playwright de humo mínimo (login de caja y dueño + carga de `/tarjeta`), `PLAN.md`/`CLAUDE.md` finales, comentarios en Jira. *Listo:* se cumple la definición de terminado.
 

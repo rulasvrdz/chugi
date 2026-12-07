@@ -40,7 +40,9 @@ function looksMinor(birthdate: string): boolean {
   return birthdate > cutoff.toISOString().slice(0, 10);
 }
 
-export function RegistroForm() {
+// El id del negocio viaja en un campo oculto en los dos pasos; es público (no un secreto) y
+// el servidor lo vuelve a validar.
+export function RegistroForm({ negocio }: { negocio: string | null }) {
   const initial: RegistroState = { step: 'email', email: '' };
   const [emailState, emailAction, emailPending] = useActionState(
     requestCode,
@@ -70,6 +72,9 @@ export function RegistroForm() {
           Te mandamos un código a tu correo. Sin contraseñas.
         </p>
         <ErrorMessage message={emailState.error} />
+        {negocio ? (
+          <input type="hidden" name="negocio" value={negocio} />
+        ) : null}
         <label className="flex flex-col gap-1 text-sm">
           Correo
           <input
@@ -97,6 +102,7 @@ export function RegistroForm() {
       </p>
       <ErrorMessage message={codeState.error} />
       <input type="hidden" name="email" value={email} />
+      {negocio ? <input type="hidden" name="negocio" value={negocio} /> : null}
 
       <label className="flex flex-col gap-1 text-sm">
         Código de 6 dígitos
