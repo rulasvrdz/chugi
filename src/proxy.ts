@@ -36,13 +36,18 @@ export async function proxy(request: NextRequest) {
   // Valida el JWT y renueva los tokens si hace falta. Sin sesión no hace ninguna llamada.
   const { data } = await supabase.auth.getClaims();
 
-  // Sin sesión, /panel y /caja responden 307 a /login. Es solo comodidad: quién puede ver
-  // qué lo deciden las páginas y, sobre todo, RLS en la base.
+  // Sin sesión, /panel y /caja responden 307 a /login, y /tarjeta a /registro (el cliente
+  // no tiene contraseña: se identifica con el código por correo). Es solo comodidad: quién
+  // puede ver qué lo deciden las páginas y, sobre todo, RLS en la base. Sin este redirect,
+  // el de la página llegaría como 200 con redirección en el cliente, por el streaming.
   const { pathname } = request.nextUrl;
-  const needsSession =
-    pathname.startsWith('/panel') || pathname.startsWith('/caja');
-  if (needsSession && !data?.claims) {
-    return NextResponse.redirect(new URL('/login', request.url));
+  if (!data?.claims) {
+    if (pathname.startsWith('/panel') || pathname.startsWith('/caja')) {
+      return NextResponse.redirect(new URL('/login', request.url));
+    }
+    if (pathname.startsWith('/tarjeta')) {
+      return NextResponse.redirect(new URL('/registro', request.url));
+    }
   }
 
   return response;
