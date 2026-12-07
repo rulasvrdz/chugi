@@ -28,25 +28,29 @@ Next.js (App Router, TypeScript strict) en Vercel · Supabase (`sellos-app`: Pos
 | Para qué | Comando |
 | --- | --- |
 | Instalar dependencias | `pnpm install` |
-| Supabase local (requiere Docker) | `pnpm supabase start` (CLI como devDependency) |
-| Reaplicar migraciones + seed local | `pnpm supabase db reset` |
+| Base de datos de desarrollo | **Siempre el proyecto remoto `sellos-app`** (`czaitalplpjykopzfrak`). **No se levanta Docker ni Supabase local** (`supabase start` y `db reset` no se usan en esta máquina, por decisión de Raúl el 2026-12-06) |
 | App en local | `pnpm dev` |
 | Lint / formato / tipos | `pnpm lint` · `pnpm format` (`format:check` en CI) · `pnpm typecheck` |
 | Pruebas unitarias | `pnpm test` |
-| Pruebas de base (RLS, RPC) | `pnpm supabase test db` |
+| Pruebas de base (RLS, RPC) | pgTAP en el CI (job `database`); en dev también se pueden ejecutar pruebas contra `sellos-app` con el MCP (ver "Entornos") |
 | Pruebas e2e de humo | `pnpm test:e2e` |
 | Nueva migración | `pnpm supabase migration new <descripcion>` |
 | Alta de negocio y cuentas (dueño + caja) | `pnpm business:create --name … --slug … --location … --owner-email … --caja-email …` (lee `.env.local`; imprime las contraseñas una sola vez) |
-| Tipos de la base | `pnpm db:types` (`supabase gen types typescript`) |
+| Tipos de la base | MCP `generate_typescript_types` sobre `sellos-app` (`pnpm db:types` requiere Docker y no se usa) |
 
 **Despliegue:**
 
-- Cada PR genera un preview en Vercel, conectado a `sellos-app-dev` (hoy `sellos-app`, mientras no exista).
+- Cada PR genera un preview en Vercel, conectado a `sellos-app` (el proyecto de desarrollo).
 - La rama `dev` se publica en **`chugi.rulasvrdz.com`** (DNS en Cloudflare, modo "DNS only"), con el mismo proyecto de Supabase.
-- Vercel (plan Hobby) es el despliegue decidido el 2026-11-30; confirmar en S0 de `docs/MVP-2-DIAS.md` que el proyecto existe.
-- Un merge a `main` despliega a producción (`sellos-app`, dominio por definir).
-- Las migraciones a producción (`sellos-app`) **solo las aplica Raúl**, después del merge a `main`. Claude nunca aplica migraciones ni ejecuta SQL de escritura contra producción, ni por CLI ni por MCP.
-- **Temporal, hasta nuevo aviso (indicado por Raúl el 2026-11-05):** `sellos-app` hace de entorno de desarrollo porque aún no existe `sellos-app-dev`. Mientras no haya clientes reales ni datos reales, Claude puede aplicar migraciones ahí con el MCP de Supabase, después de que el CI esté en verde. Al crear `sellos-app-dev` o cargar datos reales, esta excepción termina y vuelve a regir la regla anterior.
+- Vercel (plan Hobby) es el despliegue decidido el 2026-11-30. El proyecto `chugi` existe (equipo `rulas-vrdz-lab`, repo `rulasvrdz/chugi` conectado, rama de producción `main`) y `chugi.rulasvrdz.com` está asignado a la rama `dev`. Las variables de los tres entornos apuntan a `sellos-app` hasta que exista la base oficial.
+- Un merge a `main` despliega a producción (base oficial por crear, dominio por definir).
+
+**Entornos de base de datos (decisión de Raúl, 2026-12-06):**
+
+- **`sellos-app` (`czaitalplpjykopzfrak`) es el entorno de desarrollo y pruebas, creado específicamente para eso.** Nunca tendrá datos reales. Claude puede ahí, con el MCP de Supabase: aplicar migraciones (después de que el CI esté en verde), ejecutar SQL de prueba (lecturas y escrituras), correr el seed demo y ejecutar pruebas. Sin Docker ni base local.
+- **Producción será una base nueva y oficial que Raúl creará cuando el MVP esté listo.** Solo ahí vivirán datos reales. Sus migraciones **solo las aplica Raúl**, después del merge a `main`. Claude nunca aplica migraciones ni ejecuta SQL de escritura contra producción, ni por CLI ni por MCP.
+- Antes de cualquier SQL de escritura, Claude confirma que el `project_id` es `czaitalplpjykopzfrak`. Si el proyecto es otro, se detiene y avisa.
+- Al crear la base oficial, actualizar este documento, `docs/MVP-2-DIAS.md` §2 y §6 y las variables de Vercel de producción.
 
 ## Estructura de carpetas
 
@@ -89,7 +93,7 @@ docs/
 - Las ramas salen de `dev` actualizado (haz `git fetch` primero: `dev` avanza entre sesiones). Para bugs: `fix/CHUG-XX-…`. Para documentación sin story: `docs/…`.
 - Al terminar la tarea: commit, push a `dev` y comentario en la tarea de Jira. No hace falta pedir aprobación previa a Raúl para ese commit y push.
 - **Nunca hacer push directo a `main`.** `dev → main` es un PR que aprueba Raúl.
-- Las migraciones necesarias se aplican solo en el entorno de dev (hoy `sellos-app`, después `sellos-app-dev`), con el CI en verde. Al final se informa qué migración se aplicó y qué modificó. Producción sigue siendo solo de Raúl.
+- Las migraciones necesarias se aplican solo en el entorno de dev (`sellos-app`), con el CI en verde. Al final se informa qué migración se aplicó y qué modificó. Producción sigue siendo solo de Raúl.
 
 ## Seguridad (no negociable)
 
@@ -128,7 +132,7 @@ docs/
 ## Definición de terminado (story)
 
 - [ ] Se cumplen los criterios de aceptación de la story en Jira.
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` y `supabase test db` pasan en local y en CI.
+- [ ] `pnpm lint`, `pnpm typecheck` y `pnpm test` pasan en local y en CI; las pruebas pgTAP pasan en el CI (job `database`).
 - [ ] Si tocó la base: migración nueva en `supabase/migrations`, RLS en tablas nuevas, `revoke … from public` en funciones nuevas, pgTAP con casos positivos y negativos, `get_advisors` sin WARN nuevos y tipos regenerados.
 - [ ] Sin secretos en el diff y sin datos personales en logs.
 - [ ] Probado en el preview de Vercel (flujo afectado de punta a punta).
