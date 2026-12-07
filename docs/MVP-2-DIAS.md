@@ -1,6 +1,6 @@
 # Chugi: plan de acción definitivo del MVP (QR en v1, corte de 2 días)
 
-**Estado:** aprobado por Raúl el 2026-11-30 · **S1 en curso** (actualizar al avanzar) · Base: `origin/dev` en `ecf8b1c`, que ya incluye el NFC (CHUG-14, 15, 16) y el QR rotativo de caja (CHUG-22)
+**Estado:** aprobado por Raúl el 2026-11-30 · **S1 a S5 hechas; S0 en curso** (actualizar al avanzar) · Base: `origin/dev` en `ecf8b1c`, que ya incluye el NFC (CHUG-14, 15, 16) y el QR rotativo de caja (CHUG-22)
 **Fuente de verdad** para retomar el trabajo en otra sesión. La delta 2 ya es la migración [`20261201021001_delta_2_mvp_qr.sql`](../supabase/migrations/20261201021001_delta_2_mvp_qr.sql) (S2 ✅ 2026-11-30, aplicada en `sellos-app`).
 
 ---
@@ -20,10 +20,10 @@ Riesgos siempre presentes: fraude o duplicación de sellos, privacidad (LFPDPPP)
 | Sellos por día | Varios por defecto. `businesses.one_stamp_per_day` (default `false`) lo limita; zona `America/Mexico_City` (ya existe `stamp_date`). |
 | Cumpleaños | `profiles.birthdate`, bloqueada tras capturarla (trigger en la base). Regalo: semana = **±3 días** alrededor del cumpleaños, zona del negocio (29-feb → 28-feb en años no bisiestos). Regalo automático = backlog; se canjea con `redemptions.type='birthday'`. |
 | Menores de 18 | **Pueden registrarse y sumar sellos**, con `marketing_opt_in` bloqueado en la base, casilla "mi tutor autoriza" en la UI y nunca individualizados en estadísticas. Revisión legal pendiente. |
-| Despliegue | **Vercel Hobby** (decidido 2026-11-30). Rama `dev` en `chugi.rulasvrdz.com`, HTTPS necesario para la cámara del escáner. Aún no confirmado que exista el proyecto de Vercel (ver S0). |
+| Despliegue | **Vercel Hobby** (decidido 2026-11-30). Rama `dev` en `chugi.rulasvrdz.com`, HTTPS necesario para la cámara del escáner. Proyecto `chugi` creado el 2026-12-06 (ver S0). |
 | OTP del cliente en desarrollo | **Correo** (Supabase email OTP, SMTP de Gmail temporal y luego otro proveedor). El celular con números de prueba queda para antes de campo (junto con WhatsApp). Consecuencia: en desarrollo `auth.users.phone` es null y el teléfono enmascarado/completo aparece como null. |
 | Git | Una story = rama `feature/CHUG-XX-…` = **PR hacia `dev`** (decisión de Raúl el 2026-11-30). Esto sustituye, para este sprint, la regla "sin PR" que `CLAUDE.md` tenía desde el 2026-11-05. Las stories en paralelo no se pisan. `main` solo se actualiza con el PR `dev → main` que aprueba Raúl. |
-| Entorno | `sellos-app` es el entorno de desarrollo (excepción temporal de `CLAUDE.md`, sin datos reales): Claude aplica migraciones con el MCP **después de CI en verde** y registra la versión (ver §6). |
+| Entorno | `sellos-app` es el entorno de desarrollo y pruebas, creado para eso (decisión de Raúl del 2026-12-06), sin datos reales y **sin Docker local**: Claude aplica migraciones con el MCP **después de CI en verde**, ejecuta pruebas y SQL de escritura ahí y registra la versión (ver §6). La base de producción será otra, nueva, que creará Raúl al cerrar el MVP. |
 | Privacidad | Staff ve el teléfono enmascarado; dueño/gerente lo ve completo; edad solo por rangos; consentimiento de marketing separado (`marketing_opt_in`, `marketing_opt_in_at`). |
 | Fuera del corte | Wallet (Apple/Google), notificaciones, regalo automático, alertas antifraude, estadísticas por edad, NFC. Se dejan ganchos de base (ver §4). |
 | Jira | La clave es **`CHUG`** (no `CHUGI`). Crear las stories S1 a S10 en el proyecto antes de ramificar. |
@@ -75,7 +75,7 @@ Releí el SQL y el plan contra el repo y la base. Correcciones frente a lo que d
 2. PR → CI verde (`checks` y `database`).
 3. Aplicar con el MCP `apply_migration` (proyecto `czaitalplpjykopzfrak`). El MCP registra su propia versión: **renombrar el archivo a la versión registrada** (`list_migrations`), como se hizo en CHUG-13 (commit `90ebaff`).
 4. `get_advisors`, regenerar tipos, comentar en Jira, merge del PR.
-5. Producción real (`main`): solo Raúl aplica migraciones. Esta excepción termina al existir `sellos-app-dev` o al haber datos reales.
+5. Producción real (`main`): solo Raúl aplica migraciones. `sellos-app` seguirá siendo el entorno de desarrollo y nunca tendrá datos reales; la producción vivirá en una base nueva que crea Raúl.
 
 ## 7. Stories (cada una completable en una sesión)
 
@@ -104,10 +104,11 @@ CHUG-22 (QR rotativo) queda sin uso en v1. CHUG-14, 15, 16 y 22 tienen el códig
 **S0 · Prerrequisitos de entorno.** SMTP en Supabase Auth de `sellos-app` **con Gmail, temporal (hecho por Raúl; cambio de proveedor pendiente, p. ej. Resend con dominio verificado)** + plantilla de OTP con `{{ .Token }}` (código de 6 dígitos, no magic link). Site URL y redirects de `chugi.rulasvrdz.com` (y `http://127.0.0.1:3000` para local).
 **Vercel (por confirmar si existe; Raúl no lo recordaba):** crear el proyecto (plan Hobby), importar `rulasvrdz/chugi`, asignar la rama `dev` al dominio `chugi.rulasvrdz.com` (CNAME en Cloudflare, modo "DNS only"), y cargar las variables `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (sensible) y `AUTH_OTP_CHANNEL=email`, todas apuntando a `sellos-app`. `QR_SECRET` ya no hace falta en v1.
 *Listo cuando:* `https://chugi.rulasvrdz.com/login` carga por HTTPS y llega un correo OTP real a tu bandeja desde el entorno de desarrollo.
+*Avance 2026-12-06:* proyecto `chugi` creado en Vercel (Hobby, equipo `rulas-vrdz-lab`), repo conectado, 11 variables cargadas (las 3 de Supabase y `AUTH_OTP_CHANNEL` en los tres entornos; `SUPABASE_SECRET_KEY` solo en Production y Preview, como secreta), dominio agregado y asignado a la rama `dev`, CNAME `chugi` en Cloudflare en modo "DNS only". **Falta:** que el merge de este PR dispare el primer deploy de preview de `dev`, decidir la protección de despliegues de Vercel (hoy los previews piden login de Vercel) y los tres campos de Auth en Supabase (Site URL, redirects y plantilla con `{{ .Token }}`).
 
 ### Día 1
 
-**S1 · Documentación** (`docs/mvp-qr`). Guardar este plan como `docs/MVP-2-DIAS.md` y el SQL como `docs/mvp/delta-2.draft.sql`; actualizar `CLAUDE.md`, `docs/PLAN.md` y `docs/BRIEF.md` (lista en §8). Sin código ni migraciones. *Criterios:* los tres documentos coinciden con §2; `pnpm format:check` pasa; el plan indica el estado real de `dev`.
+**S1 · Documentación** (`docs/mvp-qr`). Guardar este plan como `docs/MVP-2-DIAS.md` y el SQL como `docs/mvp/delta-2.draft.sql`; actualizar `CLAUDE.md`, `docs/PLAN.md` y `docs/BRIEF.md` (lista en §8). Sin código ni migraciones. *Criterios:* los tres documentos coinciden con §2; `pnpm format:check` pasa; el plan indica el estado real de `dev`. ✅ 2026-11-30.
 
 **S2 · Delta 2** (`feature/CHUG-XX-delta-2-mvp-qr`). Dep: S1. Mover el borrador a `supabase/migrations/`, actualizar las 4 suites pgTAP de §3.3 (más `sdm_app_key.test.sql` si lista funciones), **cambiar `rpc('grant_stamp')` por `grant_stamp_nfc` en `src/app/(cliente)/sello/page.tsx` y en `tests/e2e/stamp.spec.ts`**, y añadir `supabase/tests/delta_2.test.sql`:
   - El cliente **no puede** insertar en `visits` ni actualizar `qr_token`; no lee `qr_token` de `enrollments` (42501).

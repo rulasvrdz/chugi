@@ -10,7 +10,7 @@
 
 ```bash
 pnpm install
-cp .env.example .env.local   # completa los valores de sellos-app-dev
+cp .env.example .env.local   # completa los valores de sellos-app (proyecto de desarrollo)
 pnpm dev
 ```
 
