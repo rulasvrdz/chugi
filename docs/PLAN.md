@@ -116,12 +116,13 @@ flowchart LR
 
 ### 3.0 v1: QR fijo del cliente → el staff escanea → sello
 
+0. **Alta.** El cliente escanea el **QR de alta del negocio**, que abre `/registro?negocio=<business_id>` (un uuid público, no un secreto). Al terminar el registro se llama `get_my_card(business_id)`. El generador de ese QR en `/panel` llega en S9.
 1. **Tarjeta del cliente** (`/tarjeta`, con sesión). El servidor llama `get_my_card(business_id)`, que crea el `enrollment` si falta y devuelve su `qr_token`: 64 hex aleatorios (244 bits), único y revocable. **Nunca el `user_id`.** El servidor dibuja el QR (`qrcode`, SVG) con el contenido `chugi:<token>`; el prefijo permite al escáner ignorar QR ajenos. `authenticated` no puede leer `enrollments.qr_token` con `select`; solo se obtiene por `get_my_card`.
 2. **Escaneo del staff** (`/caja`, cuenta compartida con rol `staff`). La cámara del navegador (`qr-scanner`, requiere HTTPS) lee el QR y llama la RPC `grant_stamp(p_qr_token)`, `SECURITY DEFINER`:
    1. Exige sesión y que quien llama sea miembro del negocio dueño del token (`is_member_of`). Un token inexistente y uno de otro negocio dan el mismo error, para que nadie pueda enumerar tokens.
    2. Busca el programa activo y la sucursal.
    3. Inserta en `visits` con `method='qr'` y `granted_by=auth.uid()`. Si el negocio activó `one_stamp_per_day`, un trigger (que bloquea la fila del `enrollment`) rechaza el segundo sello del día en `America/Mexico_City` y la RPC responde `already_today`.
-   4. Escribe en `audit_log` (solo uuids y resultado) y devuelve el conteo, el premio, el nombre de pila y el teléfono enmascarado.
+   4. Escribe en `audit_log` (solo uuids y resultado) y devuelve el conteo de sellos disponibles (libres o ligados a un canje que no se consumió, la misma regla de `/tarjeta`), el premio, el nombre de pila y el teléfono enmascarado.
 3. **El cliente ve el sello** al recargar `/tarjeta`. Si junta N sellos, aparece **Canjear** (ver 3.4).
 4. **Revocar:** el cliente puede generar otro QR con `rotate_qr_token`; el anterior deja de funcionar.
 
@@ -249,15 +250,15 @@ El cambio está aislado en **un solo módulo** (`src/lib/auth/otp.ts`) y en la v
 
 1. En "Mi tarjeta" (`/tarjeta`), cuando el cliente tiene N sellos vigentes aparece **"Canjear premio"**. Se llama a la RPC existente `request_redemption(enrollment_id)` con la sesión del cliente. La RPC reserva los N sellos más antiguos (FIFO) y devuelve un **código de 6 dígitos** con 5 min de vida. Se muestra grande, con cuenta regresiva.
 2. En la caja está abierto **`/caja`**, con la sesión de la cuenta compartida "Caja". Se teclean los 6 dígitos y se llama a la nueva RPC `confirm_redemption_by_code(business_id, code)` (ver 4.4). La RPC busca los canjes `pending` y vigentes del negocio, compara contra `code_hash` y marca `redeemed` con `redeemed_by` y `redeemed_at`.
-3. La caja muestra "✅ Premio válido: *1 café gratis*" o el motivo del rechazo (vencido, ya usado, no existe). La acción se escribe en `audit_log`.
-4. Con `after()`, se actualizan los pases ("0 / 8 sellos").
+3. La caja muestra "✅ Premio válido: *1 café gratis*", "Código no válido o vencido" (la RPC no distingue vencido, usado o inexistente) o el aviso de demasiados intentos (10 fallas en 10 min por cuenta). La acción se escribe en `audit_log`.
+4. *(v1.1)* Con `after()`, se actualizan los pases ("0 / 8 sellos").
 5. Si el código vence sin usarse, `request_redemption` ya libera la reserva en la siguiente solicitud (lógica existente).
 
 **Por qué teclear y no escanear un QR:** 6 dígitos se teclean en menos de 5 s, no requieren permiso de cámara ni una librería de escaneo, y funcionan en cualquier celular del staff. El QR queda como mejora opcional.
 
 **Login de la caja y del dueño:** correo + contraseña de Supabase Auth. Las cuentas las creamos nosotros (no hay autoservicio) y se ligan en `business_members` con su rol:
 
-- **Cuenta compartida "Caja"** (rol `staff`): una por sucursal. Solo puede validar canjes, mostrar el QR de respaldo y ver la lista del día. **No** puede cambiar el programa, las promociones ni ver métricas. La sesión queda abierta en el dispositivo de caja. **La contraseña se cambia cuando sale alguien del staff.**
+- **Cuenta compartida "Caja"** (rol `staff`): una por sucursal. En v1 solo puede sumar sellos escaneando y validar canjes. **No** puede cambiar el programa, las promociones ni ver métricas. La sesión queda abierta en el dispositivo de caja. **La contraseña se cambia cuando sale alguien del staff.**
 - **Cuenta del dueño o gerente** (rol `owner`/`manager`): personal. Configura N, premio, vigencia, promociones y ve métricas.
 - **Consecuencia en la auditoría:** `redeemed_by` y `audit_log` registran "Caja", no a la persona. Con un solo restaurante se acepta. Si el dueño lo pide, más adelante se crean cuentas por persona sin cambiar el esquema.
 

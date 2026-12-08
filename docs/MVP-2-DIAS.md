@@ -1,6 +1,6 @@
 # Chugi: plan de acción definitivo del MVP (QR en v1, corte de 2 días)
 
-**Estado:** aprobado por Raúl el 2026-11-30 · **S0 a S6 hechas; sigue S7** (actualizar al avanzar) · Base: `origin/dev` en `ecf8b1c`, que ya incluye el NFC (CHUG-14, 15, 16) y el QR rotativo de caja (CHUG-22)
+**Estado:** aprobado por Raúl el 2026-11-30 · **S0 a S8 hechas; sigue S9** (actualizar al avanzar) · Punto de partida del plan: `origin/dev` en `ecf8b1c`, que ya incluía el NFC (CHUG-14, 15, 16) y el QR rotativo de caja (CHUG-22)
 **Fuente de verdad** para retomar el trabajo en otra sesión. La delta 2 ya es la migración [`20261201021001_delta_2_mvp_qr.sql`](../supabase/migrations/20261201021001_delta_2_mvp_qr.sql) (S2 ✅ 2026-11-30, aplicada en `sellos-app`).
 
 ---
@@ -42,12 +42,14 @@ Releí el SQL y el plan contra el repo y la base. Correcciones frente a lo que d
    - `rls_isolation.test.sql`: revisar que ninguna consulta use `select *` sobre `enrollments` (ahora da 42501 para `authenticated`).
 4. **Seed antes de la UI:** sin un programa activo `grant_stamp` falla. El seed demo pasa al **Día 1** (S4), no al Día 2.
 5. **Cumpleaños al Día 1:** se captura en el registro (S5), no en el Día 2.
-6. **Prerrequisito de OTP por correo:** el SMTP integrado de Supabase solo envía a miembros del equipo y con ~2 correos/hora, así que Raúl configuró **Gmail como SMTP temporal** en `sellos-app`. Límites de Gmail: unos 500 correos/día en cuentas personales y remitente fijo a la cuenta de Gmail (posible spam). Alcanza para pruebas; antes de campo se cambia de proveedor (Resend u otro) y se actualiza el inventario de proveedores de `PLAN.md` §6. Queda por confirmar que la plantilla use `{{ .Token }}`. En local se usa Mailpit.
-7. **Credenciales de prueba en git (decisión de Raúl, 2026-11-30):** `test-credentials.md` sigue versionado y **se siguen usando** mientras `sellos-app` no tenga datos reales. Raúl avisará cuándo rotarlas; en ese momento las nuevas **no se commitean** (van a `.gitignore` o `.env.local`) y se actualiza la referencia de `CLAUDE.md`. Hasta entonces: no repetir las contraseñas en docs, PRs ni comentarios de Jira.
+6. **Prerrequisito de OTP por correo:** el SMTP integrado de Supabase solo envía a miembros del equipo y con ~2 correos/hora, así que Raúl configuró **Gmail como SMTP temporal** en `sellos-app`. Límites de Gmail: unos 500 correos/día en cuentas personales y remitente fijo a la cuenta de Gmail (posible spam). Alcanza para pruebas; antes de campo se cambia de proveedor (Resend u otro) y se actualiza el inventario de proveedores de `PLAN.md` §6. Las plantillas con `{{ .Token }}` quedaron confirmadas el 2026-12-07 (ver las lecciones de S0). No hay Supabase local: las pruebas usan correos reales contra `sellos-app`.
+7. **Credenciales de prueba en git (decisión de Raúl, 2026-12-07, que sustituye la del 2026-11-30):** `test-credentials.md` se versiona a propósito, también después de rotarlas, para poder probar desde otro equipo. Solo cuentas de prueba de `sellos-app`; las llaves de entorno nunca van al repo. Rotadas el 2026-12-07. No repetir las contraseñas en docs, PRs ni comentarios de Jira.
 8. **Deriva de migraciones (resuelta al actualizar `dev`):** `get_sdm_app_key` ya está en el repo como `20261105065324_sdm_app_key.sql` (la base la registra como `20261105073132`; la diferencia está documentada en `configuracion-base-datos.md` §16). No hay nada que traer.
 9. **Mi análisis inicial usaba un checkout de `dev` desfasado 13 commits.** Por eso dije que no había código NFC en `src/`. Sí lo hay (§12). Consecuencias: el renombre `grant_stamp` → `grant_stamp_nfc` obliga a tocar `/sello` y `tests/e2e/stamp.spec.ts`; la sección de la delta 2 en `configuracion-base-datos.md` es **§17** (la §16 ya está ocupada); y `/registro` ya existe como marcador de posición.
 
 ## 4. Brecha actual → MVP (resumen)
+
+*Foto del 2026-11-30, antes de empezar. El avance vigente está en las notas de cada story (§7).*
 
 | Pieza | Estado |
 | --- | --- |
@@ -65,14 +67,15 @@ Releí el SQL y el plan contra el repo y la base. Correcciones frente a lo que d
 ## 5. Migraciones
 
 - **Delta 2** `20261201021001_delta_2_mvp_qr.sql` (S2 ✅ 2026-11-30, PR #5): ya está en `supabase/migrations/` y aplicada en `sellos-app`. Correcciones frente al borrador: `visits.method` es columna generada (con tag = nfc, sin tag = qr) y `authenticated` solo puede insertar `(business_id, customer_id)` en `enrollments`.
+- **`grant_stamp_count`** `20261208000218_grant_stamp_count.sql` (S7 ✅ 2026-12-07, PR #11): el conteo de `grant_stamp` coincide con el de la tarjeta. Aplicada en `sellos-app`.
 - **Delta 3** (S9): `business_dashboard(p_business_id)` y `business_customers(p_business_id)`, `SECURITY DEFINER`, `is_manager_of`, `authenticated`.
   - Dashboard: registrados, visitas (7/30 días), sellos vigentes, canjes validados, con 2+ visitas en 30 días, edad **solo por rangos** (<18, 18-24, 25-34, 35-44, 45+).
   - Clientes: nombre de pila, teléfono **completo** (de `auth.users.phone`, null en desarrollo), visitas, última visita.
-- Después de cada migración: `get_advisors` (security y performance), tipos regenerados (`pnpm db:types` con Docker, o MCP `generate_typescript_types`), `docs/configuracion-base-datos.md` con una sección nueva (§17, delta 2).
+- Después de cada migración: `get_advisors` (security y performance), tipos regenerados con el MCP `generate_typescript_types` (si cambió alguna firma) y una sección nueva en `docs/configuracion-base-datos.md`.
 
 ## 6. Procedimiento para aplicar migraciones (sellos-app como dev)
 
-1. Rama de la story, migración + pgTAP, `pnpm supabase db reset && pnpm supabase test db` en local.
+1. Rama de la story, migración + pgTAP. No hay base local: las pruebas pgTAP corren en el CI (job `database`).
 2. PR → CI verde (`checks` y `database`).
 3. Aplicar con el MCP `apply_migration` (proyecto `czaitalplpjykopzfrak`). El MCP registra su propia versión: **renombrar el archivo a la versión registrada** (`list_migrations`), como se hizo en CHUG-13 (commit `90ebaff`).
 4. `get_advisors`, regenerar tipos, comentar en Jira, merge del PR.
@@ -135,9 +138,12 @@ CHUG-22 (QR rotativo) queda sin uso en v1. CHUG-14, 15, 16 y 22 tienen el códig
 ### Día 2
 
 **S7 · `/caja` escáner.** Dep: S2, S4. Escáner con la cámara del navegador (`qr-scanner`; requiere HTTPS; manejar permiso denegado con mensaje claro), ignora QR sin prefijo `chugi:`, llama `grant_stamp` (mensajes nuevos en `lib/stamp`, junto a `describeStampOutcome`, que lee `claim_result`; el nuevo RPC devuelve `stamp_result`), quita `QrPanel` de `/caja` y muestra "✅ Sello k de N · <nombre de pila> · •••• 1234" (null en desarrollo) o "Ya tiene sello hoy". Un tap para escanear el siguiente. *Listo:* desde un celular, escanear la tarjeta de un cliente suma un sello.
-*Avance 2026-12-07 (CHUG-49, PR #11):* implementado en `/caja` (`scanner.tsx`, `scan-actions.ts`, `src/lib/stamp/scan.ts`). Una lectura da un solo sello. Incluye la migración `20261208000218_grant_stamp_count.sql` (aplicada en `sellos-app`). Las cuentas de Café Demo están en `test-credentials.md`. Falta la prueba con la cámara en el preview.
+*Avance 2026-12-07 (CHUG-49, PR #11):* implementado en `/caja` (`scanner.tsx`, `scan-actions.ts`, `src/lib/stamp/scan.ts`). Una lectura da un solo sello. Incluye la migración `20261208000218_grant_stamp_count.sql` (aplicada en `sellos-app`). Las cuentas de Café Demo están en `test-credentials.md`. 
+✅ 2026-12-07: probado por Raúl desde un celular contra el preview: se registra el sello, se ve el conteo y aumenta con cada registro. Verificado en `audit_log`: 3 escaneos, sin sellos dobles y solo uuids. No se probaron en pantalla el QR ajeno ni el permiso de cámara negado (cubiertos por pruebas unitarias).
 
 **S8 · `/caja` canje.** Dep: S2, S3. Teclado numérico de 6 dígitos → `confirm_redemption_by_code` → "✅ Premio válido: <premio>" o el motivo; mensaje de `rate_limited`. *Listo:* el canje del cliente se confirma y sus sellos quedan consumidos.
+*Avance 2026-12-07 (CHUG-21):* implementado en `/caja` (`redeem-form.tsx`, `redeem-actions.ts`, `src/lib/redemption/confirm.ts`). El negocio sale de la sesión del staff. Sin migraciones.
+✅ 2026-12-07 (PR #12): probado por Raúl de punta a punta: el código sirve una sola vez y al canjear se consumen los sellos. Verificado en `sellos-app`: canje `redeemed` confirmado por la caja, 4 sellos por canje y auditoría sin código ni datos personales. No se probó en pantalla el bloqueo por 10 fallas (cubierto por pgTAP).
 
 **S9 · Dashboard del dueño.** Dep: S2. Migración delta 3 (después de `grant_stamp_count`) + pgTAP (el staff **no** puede ejecutarlas; otro negocio tampoco), `/panel` con métricas de solo lectura, lista de clientes (teléfono completo para owner/manager), **CRUD de promociones** y el **toggle "1 sello por día"** (`update businesses`, ya cubierto por RLS de managers). Edad solo por rangos. **QR de alta del negocio:** `/panel` muestra el QR (y el link para imprimir) de `https://<dominio>/registro?negocio=<business_id>`, solo para owner y manager; es la única forma de que un cliente se inscriba. *Listo:* el dueño ve cifras que coinciden con el seed, puede crear/pausar una promoción, activar el toggle y descargar el QR de alta, y un cliente nuevo que lo escanea llega a su tarjeta.
 
@@ -154,7 +160,7 @@ CHUG-22 (QR rotativo) queda sin uso en v1. CHUG-14, 15, 16 y 22 tienen el códig
 
 ## 9. Verificación punta a punta (definición de terminado)
 
-1. `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, `pnpm supabase test db` en verde en local y en CI.
+1. `pnpm lint`, `pnpm format:check`, `pnpm typecheck` y `pnpm test` en verde en local y en CI; pgTAP en verde en el CI.
 2. `get_advisors` sin WARN nuevos más allá de los 3 explicados (§3.2).
 3. En `chugi.rulasvrdz.com` (o preview), desde el celular de Raúl: registrarse con correo → el staff (cuenta Caja, otro celular) escanea el QR → "Sello 1 de N" → repetir hasta N → **Canjear** → el staff teclea los 6 dígitos → confirmado; los sellos se consumen.
 4. Con el toggle "1 sello por día" encendido, el segundo escaneo del día responde "Ya tiene sello hoy".
@@ -170,10 +176,10 @@ CHUG-22 (QR rotativo) queda sin uso en v1. CHUG-14, 15, 16 y 22 tienen el códig
 | QR filtrado por el cliente | `rotate_qr_token`; solo el staff puede sellar |
 | Fuerza bruta del código de canje | 10 fallas / 10 min por usuario, código de 5 min, `audit_log` |
 | Menores de 18 | Marketing bloqueado en la base + revisión legal del aviso antes de campo |
-| SMTP de Gmail temporal (límite diario, posible spam, remitente personal) | Aceptado para pruebas; cambiar de proveedor antes de campo; en local, Mailpit |
-| Credenciales de prueba en git | Se mantienen por decisión de Raúl; rotación y salida del repo cuando él lo indique (§3.7). Nunca cargar datos reales antes de rotarlas |
+| SMTP de Gmail temporal (límite diario, posible spam, remitente personal) | Aceptado para pruebas; cambiar de proveedor antes de campo |
+| Credenciales de prueba en git (repo público) | Decisión de Raúl (§3.7): son cuentas de prueba sin datos reales. Producción será otra base, con credenciales que nunca van al repo |
 | Deriva de versiones de migración | §6 paso 3 |
-| Vercel sin confirmar | S0; si no existe se crea (Hobby). Sin HTTPS no hay cámara en iOS Safari |
+| Límite de canje por cuenta compartida: 10 fallas en 10 min frenan a toda la caja | Aceptado en el piloto; el mensaje en pantalla lo explica |
 | El renombre `grant_stamp` rompe `/sello` y su e2e si se olvida | S2 los actualiza en el mismo PR; CI (`typecheck` y e2e) lo detecta |
 
 ## 11. Cómo retomar en otra sesión

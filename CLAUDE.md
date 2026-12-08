@@ -83,7 +83,7 @@ docs/
 - Server Components por defecto. `"use client"` solo cuando haga falta interacción.
 - Las reglas de negocio críticas (1 sello por día, anti-replay, canje) viven **en la base** (constraints y RPC). La UI solo traduce resultados.
 - Los módulos que usan `service_role` empiezan con `import 'server-only'`.
-- Los tipos de la base se generan (`pnpm db:types`), no se escriben a mano.
+- Los tipos de la base se generan (MCP `generate_typescript_types`), no se escriben a mano.
 - Commits: `tipo(CHUG-XX): descripción` (`feat`, `fix`, `chore`, `docs`, `test`, `refactor`).
 
 ## Flujo de Git
