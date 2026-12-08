@@ -104,6 +104,7 @@ Misma forma de trabajo que en Saderma.
 - Mezclada a `dev` → **Listo**. Con PR sin aprobar se queda en **En curso** (este proyecto no tiene "En revisión").
 - Antes de pasar a Listo, comparar contra los criterios de la descripción y anotar los que no se cumplieron.
 - La misma rama y merge se anotan en la tabla de stories de `docs/MVP-2-DIAS.md`.
+- Lo que quede sin hacer se vuelve una tarea nueva en "Por hacer", con la etiqueta `origen-claude`, enlazada a la de origen (confirmar con Raúl antes de crearla).
 
 ## Seguridad (no negociable)
 

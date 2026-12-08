@@ -103,6 +103,13 @@ Leyenda: **Dep** = depende de. Las que comparten dep pueden correr **en paralelo
 
 CHUG-22 (QR rotativo) queda sin uso en v1. CHUG-14, 15, 16 y 22 tienen el código hecho pero siguen en "Por hacer"; Raúl decide cuándo moverlas.
 
+**Pendientes que el corte dejó fuera** (criterios originales de stories ya en Listo; creados el 2026-12-08):
+
+| Jira | Qué | Viene de | Antes de |
+| --- | --- | --- | --- |
+| CHUG-52 | Turnstile en el registro y proveedor de correo definitivo (hoy Gmail); verificar espera entre envíos y vigencia del código | CHUG-17 | Abrir el registro a clientes reales |
+| CHUG-53 | Mostrar en `/tarjeta` cuándo vencen los sellos | CHUG-18 | Que venzan los primeros sellos reales |
+
 ### Día 0 (paralelo, Raúl, sin código)
 
 **S0 · Prerrequisitos de entorno.** SMTP en Supabase Auth de `sellos-app` **con Gmail, temporal (hecho por Raúl; cambio de proveedor pendiente, p. ej. Resend con dominio verificado)** + plantilla de OTP con `{{ .Token }}` (código de 6 dígitos, no magic link). Site URL y redirects de `chugi.rulasvrdz.com` (y `http://127.0.0.1:3000` para local).
