@@ -8,6 +8,7 @@ Las credenciales de las cuentas de prueba (dueño y caja) están en @test-creden
 Plataforma de lealtad para negocios físicos: el cliente suma una visita **sin descargar nada**.
 **v1 (MVP, desde 2026-11-30):** la tarjeta es una web con un **QR fijo del cliente** que el staff escanea con la cámara de su celular; el premio se canjea con un código de 6 dígitos que el staff teclea. **El sello NFC en caja y las tarjetas de Apple/Google Wallet llegan en v1.1**; su código ya existe en el repo pero está desactivado (no se borra).
 El piloto corre con **1 restaurante**, solo web, sobre una base multi-negocio.
+**Estado (2026-12-08):** el MVP por QR está completo en código (S0 a S9); falta el cierre S10 (CHUG-51): el QA de Raúl desde el celular.
 
 **Plan vigente del MVP (léelo antes de tomar una story):** [`docs/MVP-2-DIAS.md`](docs/MVP-2-DIAS.md). Tiene las decisiones cerradas, las stories S0 a S10 con criterios y cómo retomar en otra sesión.
 
@@ -59,11 +60,13 @@ src/
   app/
     (cliente)/        registro/, tarjeta/ (QR, progreso, canje), privacidad/
                       NFC (desactivado en v1): t/ (validación del tap), sello/, q/ (QR rotativo de caja)
-    (panel)/          panel/ (dueño/gerente), caja/ (cuenta compartida: escáner de QR y canje)
+    (panel)/          panel/ (dueño/gerente: dashboard, toggle "1 sello por día", QR de alta; promociones/, qr-alta/),
+                      caja/ (cuenta compartida: escáner de QR y canje)
     api/wallet/       v1.1: apple/ (pase + web service PassKit), google/
   lib/
     auth/             otp.ts (único lugar que sabe si el código va por correo, celular o WhatsApp)
     supabase/         server.ts, browser.ts, admin.ts (service_role: solo servidor)
+    panel/            dashboard, promociones, ajustes y URL de alta del panel del dueño
     stamp/, qr/, sdm/ NFC y QR rotativo (desactivados en v1)
     wallet/           v1.1: apple/, google/, update.ts
   components/

@@ -105,9 +105,9 @@ flowchart LR
 
 **Entornos (sin overengineering):**
 
-- **Local:** `supabase start` (Docker) + `pnpm dev`, con datos sintéticos.
-- **Desarrollo y preview:** un segundo proyecto **Supabase gratuito** (`sellos-app-dev`, el plan Free permite 2 proyectos activos). La rama `dev` se publica en **`chugi.rulasvrdz.com`** (dominio asignado a la rama en Vercel) y cada PR tiene su URL de preview. Ningún PR toca datos reales.
-- **Producción:** `sellos-app` + Vercel production (rama `main`), con el dominio por definir.
+- **Local:** `pnpm dev` contra `sellos-app`. **Sin Docker ni Supabase local** (decisión de Raúl, 2026-12-06).
+- **Desarrollo y preview:** `sellos-app` (`czaitalplpjykopzfrak`), creado para desarrollo y pruebas; nunca tendrá datos reales. La rama `dev` se publica en **`chugi.rulasvrdz.com`** (dominio asignado a la rama en Vercel) y cada PR tiene su URL de preview.
+- **Producción:** una base **nueva y oficial** que Raúl creará al cerrar el MVP (sus migraciones solo las aplica Raúl) + Vercel production (rama `main`), con el dominio por definir.
 - **DNS en Cloudflare:** registro `CNAME chugi → cname.vercel-dns.com` en modo **"DNS only"** (nube gris), para que Vercel emita el certificado y no haya doble proxy.
 
 ---
@@ -116,7 +116,7 @@ flowchart LR
 
 ### 3.0 v1: QR fijo del cliente → el staff escanea → sello
 
-0. **Alta.** El cliente escanea el **QR de alta del negocio**, que abre `/registro?negocio=<business_id>` (un uuid público, no un secreto). Al terminar el registro se llama `get_my_card(business_id)`. El generador de ese QR en `/panel` llega en S9.
+0. **Alta.** El cliente escanea el **QR de alta del negocio**, que abre `/registro?negocio=<business_id>` (un uuid público, no un secreto). Al terminar el registro se llama `get_my_card(business_id)`. El dueño lo genera, para mostrarlo o imprimirlo, en `/panel` (sección del QR de alta) y en `/panel/qr-alta`.
 1. **Tarjeta del cliente** (`/tarjeta`, con sesión). El servidor llama `get_my_card(business_id)`, que crea el `enrollment` si falta y devuelve su `qr_token`: 64 hex aleatorios (244 bits), único y revocable. **Nunca el `user_id`.** El servidor dibuja el QR (`qrcode`, SVG) con el contenido `chugi:<token>`; el prefijo permite al escáner ignorar QR ajenos. `authenticated` no puede leer `enrollments.qr_token` con `select`; solo se obtiene por `get_my_card`.
 2. **Escaneo del staff** (`/caja`, cuenta compartida con rol `staff`). La cámara del navegador (`qr-scanner`, requiere HTTPS) lee el QR y llama la RPC `grant_stamp(p_qr_token)`, `SECURITY DEFINER`:
    1. Exige sesión y que quien llama sea miembro del negocio dueño del token (`is_member_of`). Un token inexistente y uno de otro negocio dan el mismo error, para que nadie pueda enumerar tokens.
@@ -256,10 +256,12 @@ El cambio está aislado en **un solo módulo** (`src/lib/auth/otp.ts`) y en la v
 
 **Por qué teclear y no escanear un QR:** 6 dígitos se teclean en menos de 5 s, no requieren permiso de cámara ni una librería de escaneo, y funcionan en cualquier celular del staff. El QR queda como mejora opcional.
 
+**Panel del dueño o gerente (`/panel`, S9):** muestra las métricas y la lista de clientes (§4.6), el **QR de alta** del negocio, el interruptor **"1 sello por día"** (`businesses.one_stamp_per_day`, lo actualiza el propio dueño o gerente por RLS) y, en `/panel/promociones`, el CRUD de promociones (crear, activar o desactivar y borrar).
+
 **Login de la caja y del dueño:** correo + contraseña de Supabase Auth. Las cuentas las creamos nosotros (no hay autoservicio) y se ligan en `business_members` con su rol:
 
 - **Cuenta compartida "Caja"** (rol `staff`): una por sucursal. En v1 solo puede sumar sellos escaneando y validar canjes. **No** puede cambiar el programa, las promociones ni ver métricas. La sesión queda abierta en el dispositivo de caja. **La contraseña se cambia cuando sale alguien del staff.**
-- **Cuenta del dueño o gerente** (rol `owner`/`manager`): personal. Configura N, premio, vigencia, promociones y ve métricas.
+- **Cuenta del dueño o gerente** (rol `owner`/`manager`): personal. Configura N, premio, vigencia, promociones y el límite de 1 sello por día, genera el QR de alta y ve métricas y clientes.
 - **Consecuencia en la auditoría:** `redeemed_by` y `audit_log` registran "Caja", no a la persona. Con un solo restaurante se acepta. Si el dueño lo pide, más adelante se crean cuentas por persona sin cambiar el esquema.
 
 ### 3.5 Respaldo sin NFC: QR rotativo a solicitud de la caja *(reemplazado en v1 por el QR fijo del cliente, §3.0; el código de CHUG-22 queda sin uso)*
@@ -366,7 +368,7 @@ Todas las tablas están vacías (sección 12), así que borrar columnas o recrea
 | Notificación de inactividad | `profiles.last_activity_at` (timestamptz) y `profiles.deletion_notice_sent_at` (timestamptz null) para el borrado a 12 meses con aviso previo (ver 6.1) | El propio cliente (lectura) |
 | RPC `get_sdm_keys(p_key_ref)` | Ver 4.2 | Solo `service_role` |
 | RPC `confirm_redemption_by_code(p_business_id, p_code)` | Verifica `is_member_of`. Compara contra los canjes `pending` vigentes del negocio (son pocos a la vez). Escribe en `audit_log`. | `authenticated` (la RPC verifica la membresía) |
-| RPC `business_dashboard(p_business_id)` | Métricas del piloto (sección "Métricas" del brief) y lista de clientes con **teléfono enmascarado** (`•••• 1234`), nombre de pila, visitas y última visita | `authenticated` + `is_manager_of` |
+| RPC `business_dashboard(p_business_id)` | Métricas del piloto (sección "Métricas" del brief). Diseño inicial; la versión aplicada es la delta 3 (§4.6), con la lista de clientes en `business_customers` | `authenticated` + `is_manager_of` |
 
 **Regla para cada función nueva** (lección de la sección 11): `revoke execute … from public;` y después `grant` explícito solo al rol que corresponde. Después de cada migración se corre `get_advisors` y no se aceptan WARN nuevos.
 
@@ -386,7 +388,21 @@ SQL completo en [`supabase/migrations/20261201021001_delta_2_mvp_qr.sql`](../sup
 | Canje corregido | `request_redemption` reescrita (código de 6 dígitos, `extensions.crypt`, nombres de salida sin choque) y `confirm_redemption_by_code(p_business_id, p_code)` reemplaza a `confirm_redemption`: valida membresía, escribe en `audit_log` y bloquea tras 10 fallas en 10 minutos. Resuelve los defectos 1 a 3 de `configuracion-base-datos.md` §14. |
 | `promotions` | Tabla con RLS: manager/owner CRUD, staff lee, cliente enrolado lee las activas y vigentes. Una política por comando. |
 | Ganchos (sin implementar) | `marketing_opt_in(_at)`, `last_activity_at` e índice `visits(enrollment_id, created_at desc)` para el recordatorio a inactivos de 7+ días. Límites de envío (1 por semana on demand) irán en `notification_log`, que **no** se crea todavía junto con `notification_campaigns` y `wallet_passes`. |
-| Delta 3 (S9) | `business_dashboard` y `business_customers`, solo `is_manager_of`. |
+| Delta 3 (S9) | `business_dashboard` y `business_customers`, solo `is_manager_of` (ver §4.6). |
+
+### 4.6 Delta 3 (dashboard del dueño, S9, 2026-12-08)
+
+SQL en [`supabase/migrations/20261208092800_delta_3_dashboard.sql`](../supabase/migrations/20261208092800_delta_3_dashboard.sql); detalle en `configuracion-base-datos.md` §19. Solo lectura: no cambia tablas ni políticas.
+
+| Función | Devuelve | Quién |
+| --- | --- | --- |
+| `business_dashboard(p_business_id)` | Siempre 1 fila: clientes inscritos, visitas confirmadas a 7 y 30 días (y su desglose QR/NFC), sellos vigentes, canjes `redeemed`, clientes recurrentes (2 o más visitas en 30 días) y clientes por **rango de edad** (<18, 18-24, 25-34, 35-44, 45+, sin fecha). | `authenticated`, y dentro de la función `is_manager_of` (dueño o gerente) |
+| `business_customers(p_business_id)` | Hasta 500 clientes: nombre de pila, **teléfono completo**, visitas, sellos vigentes, última visita y fecha de alta, de la visita más reciente a la más antigua. | Igual |
+
+- Ambas son `SECURITY DEFINER`, `STABLE`, con `search_path` fijo: el teléfono vive en `auth.users` y la fecha de cumpleaños en `profiles`. El staff, los clientes, los dueños de otro negocio y las llamadas sin sesión reciben 42501; `anon` no tiene `EXECUTE`.
+- La edad solo sale en rangos, calculados como en `guard_profile_changes`. Ninguna devuelve `birthdate`, edad individual, correo, `qr_token` ni `customer_id`.
+- Los **sellos vigentes** usan la misma regla que `grant_stamp` y `/tarjeta` (confirmados, no vencidos, libres o ligados a un canje que no se consumió), así que el dueño ve los mismos números que el cliente y la caja.
+- El interruptor `businesses.one_stamp_per_day` no necesita función: lo cubre la política `businesses_update_managers`.
 
 ---
 
@@ -426,7 +442,7 @@ SQL completo en [`supabase/migrations/20261201021001_delta_2_mvp_qr.sql`](../sup
 
 Aplica la **Ley Federal de Protección de Datos Personales en Posesión de los Particulares** vigente: la nueva ley publicada en el DOF el 20/03/2025, cuya autoridad ya no es el INAI sino la Secretaría Anticorrupción y Buen Gobierno. **El aviso debe revisarse con un abogado.** Esto es la propuesta técnica.
 
-**Roles (decidido):** **Chugi es el responsable** de los datos de los clientes. Mientras no exista una sociedad, el responsable es **Raúl Verduzco como persona física**, con su domicilio en el aviso. El **restaurante recibe una transferencia** limitada: nombre de pila, teléfono enmascarado, visitas y canjes de sus propios clientes, para la finalidad de lealtad. Se documenta en el aviso y en el acuerdo con el restaurante, que debe incluir uso limitado a esa finalidad, confidencialidad y no extraer datos del panel.
+**Roles (decidido):** **Chugi es el responsable** de los datos de los clientes. Mientras no exista una sociedad, el responsable es **Raúl Verduzco como persona física**, con su domicilio en el aviso. El **restaurante recibe una transferencia** limitada: nombre de pila, teléfono (completo para el dueño y el gerente; enmascarado para la caja), visitas, canjes, edad solo por rangos de sus propios clientes, para la finalidad de lealtad. Se documenta en el aviso y en el acuerdo con el restaurante, que debe incluir uso limitado a esa finalidad, confidencialidad y no extraer datos del panel.
 
 ### 6.1 Inventario de datos
 
@@ -474,7 +490,7 @@ Aplica la **Ley Federal de Protección de Datos Personales en Posesión de los P
 ### 6.3 Reglas técnicas
 
 - **Nada de datos personales en logs** de Vercel, Supabase ni Sentry (si se agrega). Se registran IDs internos (uuid), nunca el teléfono, el nombre ni el código de canje.
-- Los teléfonos se enmascaran en cualquier vista del panel.
+- El teléfono se enmascara en toda vista de la caja (`staff`); el dueño y el gerente lo ven completo en `/panel` (§6.1).
 - El borrado de una cuenta es un script versionado (`scripts/`) que borra `auth.users` (en cascada) y deja rastro en `audit_log` sin datos personales.
 
 ---
@@ -503,7 +519,7 @@ Costos en USD, estimados a oct 2026. **Hay que confirmar los precios vigentes al
 
 ## 8. Orden de construcción (rebanadas verticales)
 
-> **Vigente para v1:** el corte de 2 días de [`MVP-2-DIAS.md`](./MVP-2-DIAS.md) §7 (stories S0 a S10). La tabla de abajo es el plan original con NFC y se conserva como referencia de v1.1.
+> **Vigente para v1:** el corte de 2 días de [`MVP-2-DIAS.md`](./MVP-2-DIAS.md) §7 (stories S0 a S10). **Completo en código hasta S9** (2026-12-08); S10 es el cierre y el QA de Raúl desde el celular. La tabla de abajo es el plan original con NFC y se conserva como referencia de v1.1.
 
 Cada rebanada termina en algo **desplegado y usable de punta a punta**, no en una capa suelta. Las stories ya están creadas en Jira, en el proyecto `CHUG` (épicas CHUG-1 a CHUG-8, historias y tareas CHUG-9 a CHUG-45).
 
