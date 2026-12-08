@@ -363,3 +363,11 @@ Migración `20261201021001_delta_2_mvp_qr.sql`, aplicada en `sellos-app` el 2026
 **Advisors (`get_advisors`)**: sin cambios en INFO. En WARN, `authenticated_security_definer_function_executable` pasa a 7: `is_member_of`, `is_manager_of` y las 5 funciones de esta delta (`get_my_card`, `rotate_qr_token`, `grant_stamp`, `request_redemption`, `confirm_redemption_by_code`). Son intencionales: cada una valida `auth.uid()` o la membresía. `auth_leaked_password_protection` ya estaba.
 
 **Nota:** el trigger de tope diario corre antes de la política de INSERT de `visits`. Un cliente que intenta insertar un sello propio recibe 42501, salvo que ya tenga un sello ese día en su propio `enrollment`, caso en que ve 23505. No filtra datos ajenos.
+
+## 18. Conteo de `grant_stamp` (CHUG-49)
+
+Migración `20261208000218_grant_stamp_count.sql`, aplicada en `sellos-app` el 2026-12-07 (PR #11).
+
+`grant_stamp` contaba solo los sellos sin canje asociado, así que tras pedir un código de 6 dígitos la caja veía menos sellos que el cliente. Ahora cuenta los sellos libres y los amarrados a un canje `pending` o `expired`, igual que `src/lib/card/stamps.ts`. Solo cambia ese conteo: misma firma, mismos permisos y mismos tipos.
+
+**Advisors (`get_advisors`)**: sin cambios.

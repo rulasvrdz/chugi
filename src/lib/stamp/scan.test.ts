@@ -55,6 +55,12 @@ describe('describeScan', () => {
     expect(msg.detail).toContain('Premio listo: Taco gratis.');
   });
 
+  it('con más sellos de los necesarios no muestra "5 de 4"', () => {
+    const msg = describeScan({ ...row, stamps_count: 5 });
+    expect(msg.title).toBe('✅ Sello registrado (lleva 5)');
+    expect(msg.detail).toContain('Premio listo');
+  });
+
   it('ya tiene sello hoy', () => {
     const msg = describeScan({ ...row, stamp_result: 'already_today' });
     expect(msg.tone).toBe('info');

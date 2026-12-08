@@ -34,7 +34,11 @@ export function describeScan(row: ScanRow): StampMessage {
   if (row.stamp_result === 'granted') {
     return {
       tone: 'success',
-      title: `✅ Sello ${progress}`,
+      // Los sellos se acumulan después de ganar: "5 de 4" confundiría al staff.
+      title:
+        row.stamps_count > row.stamps_target
+          ? `✅ Sello registrado (lleva ${row.stamps_count})`
+          : `✅ Sello ${progress}`,
       detail: lines || 'Sello registrado.',
     };
   }
