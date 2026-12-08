@@ -5,12 +5,13 @@ import { PageFallback } from '@/components/page-fallback';
 import { SignOutButton } from '@/components/sign-out-button';
 import { ROLE_LABELS } from '@/lib/auth/roles';
 import { getPanelContext } from '@/lib/auth/session';
+import { RedeemForm } from './redeem-form';
 import { Scanner } from './scanner';
 
 export const metadata = { title: 'Caja · Chugi' };
 
-// /caja es para cualquier miembro del negocio: escanea el QR del cliente para sumar un sello.
-// La validación del canje llega en S8. El QR rotativo (qr-panel) queda desactivado en v1.
+// /caja es para cualquier miembro del negocio: suma sellos escaneando el QR del cliente y
+// confirma premios con su código de 6 dígitos. El QR rotativo (qr-panel) está desactivado en v1.
 export default function CajaPage() {
   return (
     <Suspense fallback={<PageFallback />}>
@@ -39,7 +40,14 @@ async function CajaContent() {
         </div>
         <SignOutButton />
       </header>
-      <Scanner />
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Sumar sello</h2>
+        <Scanner />
+      </section>
+      <section className="flex flex-col gap-3 border-t border-zinc-200 pt-6 dark:border-zinc-800">
+        <h2 className="text-lg font-semibold">Canjear premio</h2>
+        <RedeemForm />
+      </section>
     </main>
   );
 }

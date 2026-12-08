@@ -7,6 +7,7 @@ import {
   parseQrPayload,
   UNKNOWN_SCAN_MESSAGE,
 } from '@/lib/stamp/scan';
+import { ResultCard } from './result-card';
 import { grantStamp } from './scan-actions';
 
 type State =
@@ -14,12 +15,6 @@ type State =
   | { step: 'scanning' }
   | { step: 'sending' }
   | { step: 'done'; message: StampMessage };
-
-const TONE_CLASSES: Record<StampMessage['tone'], string> = {
-  success: 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950',
-  info: 'border-sky-600 bg-sky-50 dark:bg-sky-950',
-  warning: 'border-amber-600 bg-amber-50 dark:bg-amber-950',
-};
 
 // qr-scanner responde "Camera not found." para cualquier falla; se le pregunta al navegador
 // el motivo real para decirle al staff qué hacer.
@@ -120,15 +115,7 @@ export function Scanner() {
         </p>
       ) : null}
 
-      {state.step === 'done' ? (
-        <div
-          role="status"
-          className={`rounded-md border-2 p-4 ${TONE_CLASSES[state.message.tone]}`}
-        >
-          <p className="text-xl font-semibold">{state.message.title}</p>
-          <p className="text-sm">{state.message.detail}</p>
-        </div>
-      ) : null}
+      {state.step === 'done' ? <ResultCard message={state.message} /> : null}
 
       {state.step === 'idle' || state.step === 'done' ? (
         <button
