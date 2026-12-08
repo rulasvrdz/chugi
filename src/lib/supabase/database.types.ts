@@ -591,6 +591,37 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      business_customers: {
+        Args: { p_business_id: string }
+        Returns: {
+          active_stamps: number
+          enrolled_at: string
+          enrollment_id: string
+          first_name: string
+          last_visit_at: string
+          phone: string
+          visits_total: number
+        }[]
+      }
+      business_dashboard: {
+        Args: { p_business_id: string }
+        Returns: {
+          active_stamps: number
+          age_18_24: number
+          age_25_34: number
+          age_35_44: number
+          age_45_plus: number
+          age_under_18: number
+          age_unknown: number
+          customers_total: number
+          redemptions_redeemed: number
+          returning_customers_30d: number
+          visits_30d: number
+          visits_7d: number
+          visits_nfc_30d: number
+          visits_qr_30d: number
+        }[]
+      }
       confirm_redemption_by_code: {
         Args: { p_business_id: string; p_code: string }
         Returns: {

@@ -90,6 +90,7 @@ docs/
 
 - **Una story de Jira = una rama `feature/CHUG-XX-descripcion-corta`**, que se integra a `dev` **sin PR**.
 - **Sprint del MVP (desde 2026-11-30, decisión de Raúl):** cada story de `docs/MVP-2-DIAS.md` va por **PR hacia `dev`**, no por integración directa. Esto prevalece sobre la regla anterior mientras dure el sprint.
+- **Desde el 2026-12-08 (decisión de Raúl):** Claude abre el PR hacia `dev`, espera el CI en verde (`checks` y `database`) y **hace el merge él mismo**, sin esperar aprobación. Raúl revisa después en `chugi.rulasvrdz.com`, como QA.
 - Las ramas salen de `dev` actualizado (haz `git fetch` primero: `dev` avanza entre sesiones). Para bugs: `fix/CHUG-XX-…`. Para documentación sin story: `docs/…`.
 - Al terminar la tarea: commit, push a `dev` y comentario en la tarea de Jira. No hace falta pedir aprobación previa a Raúl para ese commit y push.
 - **Nunca hacer push directo a `main`.** `dev → main` es un PR que aprueba Raúl.

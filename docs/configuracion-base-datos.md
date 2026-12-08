@@ -371,3 +371,25 @@ Migración `20261208000218_grant_stamp_count.sql`, aplicada en `sellos-app` el 2
 `grant_stamp` contaba solo los sellos sin canje asociado, así que tras pedir un código de 6 dígitos la caja veía menos sellos que el cliente. Ahora cuenta los sellos libres y los amarrados a un canje `pending` o `expired`, igual que `src/lib/card/stamps.ts`. Solo cambia ese conteo: misma firma, mismos permisos y mismos tipos.
 
 **Advisors (`get_advisors`)**: sin cambios.
+
+## 19. Delta 3 (S9): dashboard del dueño (CHUG-26)
+
+Migración `20261208092800_delta_3_dashboard.sql` (aplicada en `sellos-app` el 2026-12-08; advisors: 2 WARN nuevos intencionales, 9 en total) (pruebas en `supabase/tests/delta_3.test.sql`). Detalle del producto en [`MVP-2-DIAS.md`](./MVP-2-DIAS.md) S9.
+
+**Funciones nuevas** (solo lectura, sin cambios de tablas ni políticas)
+
+- `business_dashboard(p_business_id)`: siempre 1 fila con clientes inscritos, visitas confirmadas a 7 y 30 días (y su desglose QR/NFC), sellos activos, canjes `redeemed`, clientes recurrentes (2 o más visitas en 30 días) y clientes por rango de edad.
+- `business_customers(p_business_id)`: lista de clientes (`enrollment_id`, nombre de pila, teléfono, visitas, sellos activos, última visita, fecha de alta), de la visita más reciente a la más antigua, con límite de 500.
+
+**Quién las ejecuta**: `authenticated`, y dentro de la función solo el dueño o el gerente del negocio (`is_manager_of`). Staff (cuenta de caja), clientes, dueños de otro negocio y llamadas sin sesión reciben 42501. `anon` no tiene `EXECUTE` (se revocó de `PUBLIC` y de `anon`).
+
+**Decisiones**
+
+- `SECURITY DEFINER`, `STABLE` y `search_path` fijo: el teléfono vive en `auth.users` y la fecha de cumpleaños en `profiles`, que el rol `authenticated` no puede leer en conjunto.
+- El teléfono sale completo porque `MVP-2-DIAS.md` §2 lo permite a dueño y gerente; el staff sigue viendo solo `•••• 1234` (`grant_stamp`).
+- La edad solo sale en rangos (menos de 18, 18-24, 25-34, 35-44, 45 o más, sin fecha), calculados como en `guard_profile_changes` (comparar contra hoy menos N años, con la fecha de hoy en `America/Mexico_City`; sin `age()`). Ninguna función devuelve `birthdate`, edad individual, correo, `qr_token` ni `customer_id`.
+- "Sellos activos" usan la misma regla que `grant_stamp` (§18) y la tarjeta: confirmados, no vencidos, y libres o amarrados a un canje `pending` o `expired`. Así el dueño ve los mismos números que el cliente y la caja.
+- Las visitas se cuentan por `created_at`; las anuladas (`voided`) no cuentan. Los mensajes de error no llevan datos personales.
+- El interruptor `businesses.one_stamp_per_day` (CHUG-50) no necesita función: lo cubre la política `businesses_update_managers`. Las pruebas confirman que el staff y el dueño de otro negocio no lo cambian (0 filas) y que dueño y gerente sí.
+
+**Advisors (`get_advisors`)**: sin cambios en INFO. En WARN, `authenticated_security_definer_function_executable` sube en 2 (`business_dashboard` y `business_customers`), intencionales: cada una valida `auth.uid()` y `is_manager_of`.

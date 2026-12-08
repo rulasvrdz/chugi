@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { NoAccess } from '@/components/no-access';
@@ -5,6 +6,10 @@ import { PageFallback } from '@/components/page-fallback';
 import { SignOutButton } from '@/components/sign-out-button';
 import { canAccessPanel, ROLE_LABELS } from '@/lib/auth/roles';
 import { getBusinessLocations, getPanelContext } from '@/lib/auth/session';
+import { CustomersSection } from './customers-section';
+import { EnrollQrSection } from './enroll-qr-section';
+import { MetricsSection } from './metrics-section';
+import { StampLimitSection } from './stamp-limit-section';
 
 export const metadata = { title: 'Panel · Chugi' };
 
@@ -40,6 +45,29 @@ async function PanelContent() {
         </div>
         <SignOutButton />
       </header>
+
+      <MetricsSection businessId={membership.business.id} />
+
+      <EnrollQrSection
+        businessId={membership.business.id}
+        businessName={membership.business.name}
+      />
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-sm font-medium text-zinc-600 dark:text-zinc-400">
+          Promociones
+        </h2>
+        <Link
+          href="/panel/promociones"
+          className="font-medium underline underline-offset-4"
+        >
+          Administrar promociones →
+        </Link>
+      </section>
+
+      <StampLimitSection businessId={membership.business.id} />
+
+      <CustomersSection businessId={membership.business.id} />
 
       <section>
         <h2 className="mb-2 text-sm font-medium text-zinc-600 dark:text-zinc-400">
