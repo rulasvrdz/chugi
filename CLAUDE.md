@@ -95,6 +95,17 @@ docs/
 - **Nunca hacer push directo a `main`.** `dev → main` es un PR que aprueba Raúl.
 - Las migraciones necesarias se aplican solo en el entorno de dev (`sellos-app`), con el CI en verde. Al final se informa qué migración se aplicó y qué modificó. Producción sigue siendo solo de Raúl.
 
+## Jira (proyecto `CHUG`)
+
+Misma forma de trabajo que en Saderma.
+
+- Al completar una tarea, agregar un **comentario** que empiece con `Claude changes:` y diga qué se hizo, cómo se probó y qué falta. **No** editar la descripción.
+- Incluir siempre la **rama y el commit**: el merge commit si ya está en `dev`; el commit de la rama si el PR está sin aprobar.
+- Mezclada a `dev` → **Listo**. Con PR sin aprobar se queda en **En curso** (este proyecto no tiene "En revisión").
+- Antes de pasar a Listo, comparar contra los criterios de la descripción y anotar los que no se cumplieron.
+- La misma rama y merge se anotan en la tabla de stories de `docs/MVP-2-DIAS.md`.
+- Lo que quede sin hacer se vuelve una tarea nueva en "Por hacer", con la etiqueta `origen-claude`, enlazada a la de origen (confirmar con Raúl antes de crearla).
+
 ## Seguridad (no negociable)
 
 1. **RLS habilitado en todas las tablas**, incluidas las nuevas. Una tabla sin políticas queda en deny-by-default, a propósito y documentado.
