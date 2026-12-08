@@ -87,19 +87,19 @@ Leyenda: **Dep** = depende de. Las que comparten dep pueden correr **en paralelo
 
 **Mapeo a Jira (proyecto `CHUG`, 2026-11-30).** Las stories nuevas llevan la etiqueta `mvp-qr`. Las existentes se reutilizaron con un comentario de alcance.
 
-| Story | Jira | Épica | Origen |
-| --- | --- | --- | --- |
-| S0 | CHUG-11 (parte Vercel) | CHUG-1 | Existente |
-| S1 | CHUG-46 | CHUG-1 | Nueva |
-| S2 | CHUG-47 | CHUG-1 | Nueva |
-| S3 | CHUG-20 (pgTAP del canje) | CHUG-5 | Existente |
-| S4 | CHUG-48 | CHUG-1 | Nueva |
-| S5 | CHUG-17 | CHUG-3 | Existente |
-| S6 | CHUG-18 | CHUG-3 | Existente |
-| S7 | CHUG-49 | CHUG-2 | Nueva |
-| S8 | CHUG-21 | CHUG-5 | Existente |
-| S9 | CHUG-26 (dashboard), CHUG-32 (promociones), CHUG-50 (toggle diario) | CHUG-4, CHUG-6 | Existentes y nueva |
-| S10 | CHUG-51 | CHUG-1 | Nueva |
+| Story | Jira | Épica | Origen | Rama y merge |
+| --- | --- | --- | --- | --- |
+| S0 | CHUG-11 (parte Vercel) | CHUG-1 | Existente | `chore/CHUG-11-vercel` · `bcf805e` (#9) |
+| S1 | CHUG-46 | CHUG-1 | Nueva | en `dev` · `02d5da5`, `3fe2979` |
+| S2 | CHUG-47 | CHUG-1 | Nueva | `feature/CHUG-47-delta-2-mvp-qr` · `fa61882` (#5) |
+| S3 | CHUG-20 (pgTAP del canje) | CHUG-5 | Existente | `feature/CHUG-20-pgtap-canje` · `bbcf44d` (#6) |
+| S4 | CHUG-48 | CHUG-1 | Nueva | `feature/CHUG-48-seed-demo` · `bccffcf` (#7) |
+| S5 | CHUG-17 | CHUG-3 | Existente | `feature/CHUG-17-registro-cliente` · `8c0cfcc` (#8) |
+| S6 | CHUG-18 | CHUG-3 | Existente | `feature/CHUG-18-tarjeta` · `06296e2` (#10) |
+| S7 | CHUG-49 | CHUG-2 | Nueva | `feature/CHUG-49-escaner-caja` · `71a9449` (#11) |
+| S8 | CHUG-21 | CHUG-5 | Existente | `feature/CHUG-21-canje-caja` · `5181767` (#12) |
+| S9 | CHUG-26 (dashboard), CHUG-32 (promociones), CHUG-50 (toggle diario) | CHUG-4, CHUG-6 | Existentes y nueva | Pendiente |
+| S10 | CHUG-51 | CHUG-1 | Nueva | Pendiente |
 
 CHUG-22 (QR rotativo) queda sin uso en v1. CHUG-14, 15, 16 y 22 tienen el código hecho pero siguen en "Por hacer"; Raúl decide cuándo moverlas.
 
