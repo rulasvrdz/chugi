@@ -1,6 +1,6 @@
 # Chugi: plan de acción definitivo del MVP (QR en v1, corte de 2 días)
 
-**Estado:** aprobado por Raúl el 2026-11-30 · **S0 a S8 hechas; sigue S9** (actualizar al avanzar) · Punto de partida del plan: `origin/dev` en `ecf8b1c`, que ya incluía el NFC (CHUG-14, 15, 16) y el QR rotativo de caja (CHUG-22)
+**Estado:** aprobado por Raúl el 2026-11-30 · **S0 a S9 hechas (2026-12-08); S10 en curso: falta el QA de Raúl desde el celular** (actualizar al avanzar) · Punto de partida del plan: `origin/dev` en `ecf8b1c`, que ya incluía el NFC (CHUG-14, 15, 16) y el QR rotativo de caja (CHUG-22)
 **Fuente de verdad** para retomar el trabajo en otra sesión. La delta 2 ya es la migración [`20261201021001_delta_2_mvp_qr.sql`](../supabase/migrations/20261201021001_delta_2_mvp_qr.sql) (S2 ✅ 2026-11-30, aplicada en `sellos-app`).
 
 ---
@@ -68,7 +68,7 @@ Releí el SQL y el plan contra el repo y la base. Correcciones frente a lo que d
 
 - **Delta 2** `20261201021001_delta_2_mvp_qr.sql` (S2 ✅ 2026-11-30, PR #5): ya está en `supabase/migrations/` y aplicada en `sellos-app`. Correcciones frente al borrador: `visits.method` es columna generada (con tag = nfc, sin tag = qr) y `authenticated` solo puede insertar `(business_id, customer_id)` en `enrollments`.
 - **`grant_stamp_count`** `20261208000218_grant_stamp_count.sql` (S7 ✅ 2026-12-07, PR #11): el conteo de `grant_stamp` coincide con el de la tarjeta. Aplicada en `sellos-app`.
-- **Delta 3** (S9): `business_dashboard(p_business_id)` y `business_customers(p_business_id)`, `SECURITY DEFINER`, `is_manager_of`, `authenticated`.
+- **Delta 3** `20261208092800_delta_3_dashboard.sql` (S9 ✅ 2026-12-08, PR #14): `business_dashboard(p_business_id)` y `business_customers(p_business_id)`, `SECURITY DEFINER`, `is_manager_of`, `authenticated`. Aplicada en `sellos-app`; detalle en `configuracion-base-datos.md` §19.
   - Dashboard: registrados, visitas (7/30 días), sellos vigentes, canjes validados, con 2+ visitas en 30 días, edad **solo por rangos** (<18, 18-24, 25-34, 35-44, 45+).
   - Clientes: nombre de pila, teléfono **completo** (de `auth.users.phone`, null en desarrollo), visitas, última visita.
 - Después de cada migración: `get_advisors` (security y performance), tipos regenerados con el MCP `generate_typescript_types` (si cambió alguna firma) y una sección nueva en `docs/configuracion-base-datos.md`.
@@ -98,8 +98,8 @@ Leyenda: **Dep** = depende de. Las que comparten dep pueden correr **en paralelo
 | S6 | CHUG-18 | CHUG-3 | Existente | `feature/CHUG-18-tarjeta` · `06296e2` (#10) |
 | S7 | CHUG-49 | CHUG-2 | Nueva | `feature/CHUG-49-escaner-caja` · `71a9449` (#11) |
 | S8 | CHUG-21 | CHUG-5 | Existente | `feature/CHUG-21-canje-caja` · `5181767` (#12) |
-| S9 | CHUG-26 (dashboard), CHUG-32 (promociones), CHUG-50 (toggle diario) | CHUG-4, CHUG-6 | Existentes y nueva | Pendiente |
-| S10 | CHUG-51 | CHUG-1 | Nueva | Pendiente |
+| S9 | CHUG-26 (dashboard), CHUG-32 (promociones), CHUG-50 (toggle diario) | CHUG-4, CHUG-6 | Existentes y nueva | `feature/CHUG-26-dashboard-dueno` · `6b624d9` (#14); borrar promociones: `fix/CHUG-32-borrar-promocion` · `5648a46` (#15) |
+| S10 | CHUG-51 | CHUG-1 | Nueva | `feature/CHUG-51-cierre-e2e` · en curso |
 
 CHUG-22 (QR rotativo) queda sin uso en v1. CHUG-14, 15, 16 y 22 tienen el código hecho pero siguen en "Por hacer"; Raúl decide cuándo moverlas.
 
@@ -153,6 +153,7 @@ CHUG-22 (QR rotativo) queda sin uso en v1. CHUG-14, 15, 16 y 22 tienen el códig
 ✅ 2026-12-07 (PR #12): probado por Raúl de punta a punta: el código sirve una sola vez y al canjear se consumen los sellos. Verificado en `sellos-app`: canje `redeemed` confirmado por la caja, 4 sellos por canje y auditoría sin código ni datos personales. No se probó en pantalla el bloqueo por 10 fallas (cubierto por pgTAP).
 
 **S9 · Dashboard del dueño.** Dep: S2. Migración delta 3 (después de `grant_stamp_count`) + pgTAP (el staff **no** puede ejecutarlas; otro negocio tampoco), `/panel` con métricas de solo lectura, lista de clientes (teléfono completo para owner/manager), **CRUD de promociones** y el **toggle "1 sello por día"** (`update businesses`, ya cubierto por RLS de managers). Edad solo por rangos. **QR de alta del negocio:** `/panel` muestra el QR (y el link para imprimir) de `https://<dominio>/registro?negocio=<business_id>`, solo para owner y manager; es la única forma de que un cliente se inscriba. *Listo:* el dueño ve cifras que coinciden con el seed, puede crear/pausar una promoción, activar el toggle y descargar el QR de alta, y un cliente nuevo que lo escanea llega a su tarjeta.
+*Avance 2026-12-08 (turno nocturno con agentes; CHUG-26, 32 y 50):* implementada y en `dev`. Delta 3 con pgTAP (`delta_3.test.sql`, 31 pruebas) aplicada en `sellos-app`; los sellos vigentes del dashboard usan la misma regla que `grant_stamp` y la tarjeta. `/panel` muestra métricas, QR de alta (con `/panel/qr-alta` para imprimir), enlace a promociones, toggle y lista de clientes; `/panel/promociones` crea, edita, pausa, reactiva y borra. Probado en `sellos-app` con SQL como cada rol (transacciones revertidas): staff, cliente, otro negocio y sin sesión dan 42501; el toggle encendido da `already_today` en el segundo escaneo; la caja no cambia el toggle ni crea o borra promociones; cifras de Café Demo coinciden. Sin sesión, las rutas nuevas redirigen a `/login`. **No probado con sesión en el navegador** (Claude no escribe contraseñas en `chugi.rulasvrdz.com`): queda para el QA de Raúl. El QR de alta toma el dominio de la petición: imprimirlo desde `chugi.rulasvrdz.com`, no desde un preview.
 
 **S10 · Cierre y prueba punta a punta.** Dep: S5 a S9. Recorrido real desde el celular (§9), Playwright de humo mínimo (login de caja y dueño + carga de `/tarjeta`), `PLAN.md`/`CLAUDE.md` finales, comentarios en Jira. *Listo:* se cumple la definición de terminado.
 
