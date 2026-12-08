@@ -14,6 +14,7 @@ import {
 } from '@/lib/panel/promotions';
 import { createClient } from '@/lib/supabase/server';
 import { PromotionForm } from './promotion-form';
+import { PromotionDeleteButton } from './delete-button';
 import { PromotionToggleButton } from './toggle-button';
 
 export const metadata = { title: 'Promociones · Chugi' };
@@ -107,6 +108,7 @@ async function PromotionsContent() {
                       id={promo.id}
                       active={promo.active}
                     />
+                    <PromotionDeleteButton id={promo.id} />
                   </div>
                   <details>
                     <summary className="cursor-pointer text-sm underline">

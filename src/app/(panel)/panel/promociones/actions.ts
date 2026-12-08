@@ -117,3 +117,27 @@ export async function setPromotionActive(
       : 'Promoción pausada.',
   };
 }
+
+export async function deletePromotion(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const parsed = promotionUpdateSchema.safeParse({ id: formData.get('id') });
+  if (!parsed.success) return { ok: false, message: GENERIC_ERROR };
+  const membership = await getManagedBusiness();
+  if (!membership) return { ok: false, message: GENERIC_ERROR };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from('promotions')
+    .delete()
+    .eq('id', parsed.data.id)
+    .eq('business_id', membership.business.id)
+    .select('id');
+  if (error || !data || data.length === 0) {
+    return { ok: false, message: GENERIC_ERROR };
+  }
+
+  revalidatePath('/panel/promociones');
+  return { ok: true, message: 'Promoción eliminada.' };
+}
