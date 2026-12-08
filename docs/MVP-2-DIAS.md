@@ -99,7 +99,7 @@ Leyenda: **Dep** = depende de. Las que comparten dep pueden correr **en paralelo
 | S7 | CHUG-49 | CHUG-2 | Nueva | `feature/CHUG-49-escaner-caja` · `71a9449` (#11) |
 | S8 | CHUG-21 | CHUG-5 | Existente | `feature/CHUG-21-canje-caja` · `5181767` (#12) |
 | S9 | CHUG-26 (dashboard), CHUG-32 (promociones), CHUG-50 (toggle diario) | CHUG-4, CHUG-6 | Existentes y nueva | `feature/CHUG-26-dashboard-dueno` · `6b624d9` (#14); borrar promociones: `fix/CHUG-32-borrar-promocion` · `5648a46` (#15) |
-| S10 | CHUG-51 | CHUG-1 | Nueva | `feature/CHUG-51-cierre-e2e` · en curso |
+| S10 | CHUG-51 | CHUG-1 | Nueva | `feature/CHUG-51-cierre-e2e` · `6d1b725` (#16); falta el QA de Raúl desde el celular |
 
 CHUG-22 (QR rotativo) queda sin uso en v1. CHUG-14, 15, 16 y 22 tienen el código hecho pero siguen en "Por hacer"; Raúl decide cuándo moverlas.
 
