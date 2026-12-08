@@ -374,7 +374,7 @@ Migración `20261208000218_grant_stamp_count.sql`, aplicada en `sellos-app` el 2
 
 ## 19. Delta 3 (S9): dashboard del dueño (CHUG-26)
 
-Migración `20261208120000_delta_3_dashboard.sql` (pruebas en `supabase/tests/delta_3.test.sql`). Detalle del producto en [`MVP-2-DIAS.md`](./MVP-2-DIAS.md) S9.
+Migración `20261208092800_delta_3_dashboard.sql` (aplicada en `sellos-app` el 2026-12-08; advisors: 2 WARN nuevos intencionales, 9 en total) (pruebas en `supabase/tests/delta_3.test.sql`). Detalle del producto en [`MVP-2-DIAS.md`](./MVP-2-DIAS.md) S9.
 
 **Funciones nuevas** (solo lectura, sin cambios de tablas ni políticas)
 
