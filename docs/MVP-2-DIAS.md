@@ -1,6 +1,6 @@
 # Chugi: plan de acción definitivo del MVP (QR en v1, corte de 2 días)
 
-**Estado:** aprobado por Raúl el 2026-11-30 · **S0 a S6 hechas; sigue S7** (actualizar al avanzar) · Base: `origin/dev` en `ecf8b1c`, que ya incluye el NFC (CHUG-14, 15, 16) y el QR rotativo de caja (CHUG-22)
+**Estado:** aprobado por Raúl el 2026-11-30 · **S0 a S7 hechas; sigue S8** (actualizar al avanzar) · Base: `origin/dev` en `ecf8b1c`, que ya incluye el NFC (CHUG-14, 15, 16) y el QR rotativo de caja (CHUG-22)
 **Fuente de verdad** para retomar el trabajo en otra sesión. La delta 2 ya es la migración [`20261201021001_delta_2_mvp_qr.sql`](../supabase/migrations/20261201021001_delta_2_mvp_qr.sql) (S2 ✅ 2026-11-30, aplicada en `sellos-app`).
 
 ---
@@ -135,7 +135,8 @@ CHUG-22 (QR rotativo) queda sin uso en v1. CHUG-14, 15, 16 y 22 tienen el códig
 ### Día 2
 
 **S7 · `/caja` escáner.** Dep: S2, S4. Escáner con la cámara del navegador (`qr-scanner`; requiere HTTPS; manejar permiso denegado con mensaje claro), ignora QR sin prefijo `chugi:`, llama `grant_stamp` (mensajes nuevos en `lib/stamp`, junto a `describeStampOutcome`, que lee `claim_result`; el nuevo RPC devuelve `stamp_result`), quita `QrPanel` de `/caja` y muestra "✅ Sello k de N · <nombre de pila> · •••• 1234" (null en desarrollo) o "Ya tiene sello hoy". Un tap para escanear el siguiente. *Listo:* desde un celular, escanear la tarjeta de un cliente suma un sello.
-*Avance 2026-12-07 (CHUG-49, PR #11):* implementado en `/caja` (`scanner.tsx`, `scan-actions.ts`, `src/lib/stamp/scan.ts`). Una lectura da un solo sello. Incluye la migración `20261208000218_grant_stamp_count.sql` (aplicada en `sellos-app`). Las cuentas de Café Demo están en `test-credentials.md`. Falta la prueba con la cámara en el preview.
+*Avance 2026-12-07 (CHUG-49, PR #11):* implementado en `/caja` (`scanner.tsx`, `scan-actions.ts`, `src/lib/stamp/scan.ts`). Una lectura da un solo sello. Incluye la migración `20261208000218_grant_stamp_count.sql` (aplicada en `sellos-app`). Las cuentas de Café Demo están en `test-credentials.md`. 
+✅ 2026-12-07: probado por Raúl desde un celular contra el preview: se registra el sello, se ve el conteo y aumenta con cada registro. Verificado en `audit_log`: 3 escaneos, sin sellos dobles y solo uuids. No se probaron en pantalla el QR ajeno ni el permiso de cámara negado (cubiertos por pruebas unitarias).
 
 **S8 · `/caja` canje.** Dep: S2, S3. Teclado numérico de 6 dígitos → `confirm_redemption_by_code` → "✅ Premio válido: <premio>" o el motivo; mensaje de `rate_limited`. *Listo:* el canje del cliente se confirma y sus sellos quedan consumidos.
 
