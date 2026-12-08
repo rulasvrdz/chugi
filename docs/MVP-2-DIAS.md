@@ -1,6 +1,6 @@
 # Chugi: plan de acción definitivo del MVP (QR en v1, corte de 2 días)
 
-**Estado:** aprobado por Raúl el 2026-11-30 · **S0 a S7 hechas; sigue S8** (actualizar al avanzar) · Base: `origin/dev` en `ecf8b1c`, que ya incluye el NFC (CHUG-14, 15, 16) y el QR rotativo de caja (CHUG-22)
+**Estado:** aprobado por Raúl el 2026-11-30 · **S0 a S8 hechas; sigue S9** (actualizar al avanzar) · Base: `origin/dev` en `ecf8b1c`, que ya incluye el NFC (CHUG-14, 15, 16) y el QR rotativo de caja (CHUG-22)
 **Fuente de verdad** para retomar el trabajo en otra sesión. La delta 2 ya es la migración [`20261201021001_delta_2_mvp_qr.sql`](../supabase/migrations/20261201021001_delta_2_mvp_qr.sql) (S2 ✅ 2026-11-30, aplicada en `sellos-app`).
 
 ---
@@ -139,7 +139,8 @@ CHUG-22 (QR rotativo) queda sin uso en v1. CHUG-14, 15, 16 y 22 tienen el códig
 ✅ 2026-12-07: probado por Raúl desde un celular contra el preview: se registra el sello, se ve el conteo y aumenta con cada registro. Verificado en `audit_log`: 3 escaneos, sin sellos dobles y solo uuids. No se probaron en pantalla el QR ajeno ni el permiso de cámara negado (cubiertos por pruebas unitarias).
 
 **S8 · `/caja` canje.** Dep: S2, S3. Teclado numérico de 6 dígitos → `confirm_redemption_by_code` → "✅ Premio válido: <premio>" o el motivo; mensaje de `rate_limited`. *Listo:* el canje del cliente se confirma y sus sellos quedan consumidos.
-*Avance 2026-12-07 (CHUG-21):* implementado en `/caja` (`redeem-form.tsx`, `redeem-actions.ts`, `src/lib/redemption/confirm.ts`). El negocio sale de la sesión del staff. Sin migraciones. Falta la prueba en el preview.
+*Avance 2026-12-07 (CHUG-21):* implementado en `/caja` (`redeem-form.tsx`, `redeem-actions.ts`, `src/lib/redemption/confirm.ts`). El negocio sale de la sesión del staff. Sin migraciones.
+✅ 2026-12-07 (PR #12): probado por Raúl de punta a punta: el código sirve una sola vez y al canjear se consumen los sellos. Verificado en `sellos-app`: canje `redeemed` confirmado por la caja, 4 sellos por canje y auditoría sin código ni datos personales. No se probó en pantalla el bloqueo por 10 fallas (cubierto por pgTAP).
 
 **S9 · Dashboard del dueño.** Dep: S2. Migración delta 3 (después de `grant_stamp_count`) + pgTAP (el staff **no** puede ejecutarlas; otro negocio tampoco), `/panel` con métricas de solo lectura, lista de clientes (teléfono completo para owner/manager), **CRUD de promociones** y el **toggle "1 sello por día"** (`update businesses`, ya cubierto por RLS de managers). Edad solo por rangos. **QR de alta del negocio:** `/panel` muestra el QR (y el link para imprimir) de `https://<dominio>/registro?negocio=<business_id>`, solo para owner y manager; es la única forma de que un cliente se inscriba. *Listo:* el dueño ve cifras que coinciden con el seed, puede crear/pausar una promoción, activar el toggle y descargar el QR de alta, y un cliente nuevo que lo escanea llega a su tarjeta.
 
