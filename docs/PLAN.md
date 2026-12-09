@@ -510,7 +510,7 @@ Costos en USD, estimados a oct 2026. **Hay que confirmar los precios vigentes al
 | **Dominio** | Desarrollo: subdominio **`chugi.rulasvrdz.com`** en Cloudflare (ya existe, $0). Producción: por definir. | $0 (desarrollo) | Minutos | Los tags **de prueba** se programan con el dominio de desarrollo. Los **definitivos**, con el de producción, que hay que decidir antes de programarlos. |
 | **Cloudflare Turnstile** | Site key en la cuenta de Cloudflare existente | Gratis | Minutos | Registro |
 | **Vercel** | **Hobby (gratis)**, decidido hasta nuevo aviso. Ojo: los términos de Hobby **no permiten uso comercial**; al cobrar el piloto o al indicarlo Raúl, se pasa a **Pro $20/mes**. | $0 | Minutos | — |
-| **Supabase** | **Free (gratis)**, decidido hasta nuevo aviso: 2 proyectos (`sellos-app` + `sellos-app-dev`). Limitaciones que se mitigan: **pausa tras 7 días sin actividad** (no aplica con uso diario; en desarrollo se reactiva desde el dashboard), **sin respaldos automáticos** (respaldo manual semanal con `supabase db dump` cifrado, a cargo de Raúl, mientras haya datos reales) y **sin protección de contraseñas filtradas** (contraseñas largas y únicas para la caja y el dueño). | $0 → $25/mes (Pro, cuando se indique) | Minutos | — |
+| **Supabase** | **Free (gratis)**, decidido hasta nuevo aviso: 2 proyectos: `sellos-app` (desarrollo y pruebas) y la base oficial de producción, que Raúl creará. Limitaciones que se mitigan: **pausa tras 7 días sin actividad** (no aplica con uso diario; en desarrollo se reactiva desde el dashboard), **sin respaldos automáticos** (respaldo manual semanal con `supabase db dump` cifrado, a cargo de Raúl, mientras haya datos reales) y **sin protección de contraseñas filtradas** (contraseñas largas y únicas para la caja y el dueño). | $0 → $25/mes (Pro, cuando se indique) | Minutos | — |
 | **Placa de reseñas** (Should) | Impresión 3D + NTAG213 estático + QR impreso | ~$10–20 | Días | Épica Reviews |
 
 **Costo mensual estimado:** en desarrollo, **$0** + Apple prorrateado (~$8/mes). En campo con planes free, **~$0.07 por cliente registrado** (WhatsApp). Al pasar a Pro: +~$45/mes.
@@ -519,7 +519,12 @@ Costos en USD, estimados a oct 2026. **Hay que confirmar los precios vigentes al
 
 ## 8. Orden de construcción (rebanadas verticales)
 
-> **Vigente para v1:** el corte de 2 días de [`MVP-2-DIAS.md`](./MVP-2-DIAS.md) §7 (stories S0 a S10). **Completo en código hasta S9** (2026-12-08); S10 es el cierre y el QA de Raúl desde el celular. La tabla de abajo es el plan original con NFC y se conserva como referencia de v1.1.
+> **Vigente para v1:** el corte de 2 días de [`MVP-2-DIAS.md`](./MVP-2-DIAS.md) §7 (stories S0 a S10). **Completo (S0 a S10), con el QA de Raúl aprobado el 2026-12-08.** La tabla de abajo es el plan original con NFC y se conserva como referencia de v1.1. Así quedó cada rebanada en v1:
+>
+> - **Hechas en v1, con cambios:** 1 (sin `sellos-app-dev`: `sellos-app` es la base de desarrollo, sin Docker), 3 (SMTP de Gmail temporal en lugar de Resend; sin Turnstile), 4 (QR fijo del cliente en lugar de NFC y QR rotativo), 6 (dashboard y lista de clientes; el dueño ve el teléfono completo) y 8 (CRUD de promociones y banner en `/tarjeta`; la promo en el pase llega con Wallet).
+> - **Diferidas a v1.1:** 2 (NFC) y 5 (Wallet).
+> - **Pendientes antes del campo:** 7 (WhatsApp, borrado de cuentas de prueba, aviso integral) y la base oficial de producción.
+> - **Sin empezar:** 9 a 12.
 
 Cada rebanada termina en algo **desplegado y usable de punta a punta**, no en una capa suelta. Las stories ya están creadas en Jira, en el proyecto `CHUG` (épicas CHUG-1 a CHUG-8, historias y tareas CHUG-9 a CHUG-45).
 
@@ -527,12 +532,12 @@ Cada rebanada termina en algo **desplegado y usable de punta a punta**, no en un
 
 | # | Rebanada | Épica | MoSCoW | Stories propuestas | Resultado visible |
 | --- | --- | --- | --- | --- | --- |
-| 1 | **Esqueleto desplegado** | Fundaciones | Must | Scaffold de Next.js + Tailwind + `@supabase/ssr` + CI (lint, typecheck, test) · Migración *baseline* con `db pull` + pruebas pgTAP de la RLS existente · Proyecto `sellos-app-dev`, rama `dev` en `chugi.rulasvrdz.com` y deploys de preview · Login de la caja y del dueño (correo + contraseña) + script de alta de negocio, sucursal y cuentas | `chugi.rulasvrdz.com`: la cuenta "Caja" y la del dueño inician sesión y ven "su" negocio |
+| 1 | **Esqueleto desplegado** | Fundaciones | Must | Scaffold de Next.js + Tailwind + `@supabase/ssr` + CI (lint, typecheck, test) · Migración *baseline* con `db pull` + pruebas pgTAP de la RLS existente · Rama `dev` en `chugi.rulasvrdz.com` (sobre `sellos-app`; el proyecto `sellos-app-dev` no se creó) y deploys de preview · Login de la caja y del dueño (correo + contraseña) + script de alta de negocio, sucursal y cuentas | `chugi.rulasvrdz.com`: la cuenta "Caja" y la del dueño inician sesión y ven "su" negocio |
 | 2 | **Primer sello real** | Stamp + Fundaciones | Must | Migración delta 1 (limpieza 4.1, `timezone`, `stamp_date` + índice, `tap_claims`, RPCs de 4.2) · Script para programar tags (SDM, diversificación, bloqueo) · Validación SDM en `/t` con vectores AN12196 · `grant_stamp` + pantalla `/sello` | Con un tag de prueba y un usuario de prueba, el tap suma un sello y el segundo del día se rechaza |
 | 3 | **Registro sin fricción (correo)** | Pass | Must | OTP por correo en Supabase Auth + SMTP de Resend · Módulo `lib/auth/otp.ts` con `AUTH_OTP_CHANNEL` · Pantalla de registro + aviso simplificado + Turnstile · `/tarjeta` (mis sellos) | Un tester toca, se registra con el código del correo y ve su sello |
 | 4 | **Ciclo completo: premio** | Rewards + Business + Stamp | Must | Panel: configurar N, premio y vigencia (`stamp_programs`) · Ajuste de `request_redemption` (6 dígitos) + botón "Canjear" · `/caja` + `confirm_redemption_by_code` · **QR rotativo de respaldo** en `/caja` (`/q`, `create_qr_claim`) | **Ruta crítica completa:** registro → sello (NFC o QR) → recompensa validada en caja |
 | 5 | **Tarjeta en Wallet** | Pass | Must | Pase de Apple + web service + push por APNs · Pase de Google + PATCH · Disparadores con `after()` | El cliente guarda la tarjeta y la ve subir de sello en sello |
-| 6 | **El dueño ve quién regresa** | Business | Must | `business_dashboard` + pantalla de métricas del piloto (incluye sellos por NFC contra QR) + lista de clientes enmascarada | El dueño ve registros, recurrencia y canjes |
+| 6 | **El dueño ve quién regresa** | Business | Must | `business_dashboard` + pantalla de métricas del piloto (incluye sellos por NFC contra QR) + lista de clientes (teléfono completo para el dueño y el gerente) | El dueño ve registros, recurrencia y canjes |
 | 7 | **Listo para campo** | Pass + Fundaciones | Must | **Cambio a WhatsApp** (Twilio Verify; incluye el spike de compatibilidad con Supabase Auth y los límites de costo de la tabla 3.2) · Borrado de todas las cuentas de prueba por correo · Tags definitivos programados con el dominio de producción · Aviso integral publicado + proceso ARCO · Capacitación de 10 min a la caja | Un cliente real se registra con WhatsApp en menos de 30 s |
 | — | **Inicio de pruebas de campo** | — | — | Todos los Must en producción, con planes free hasta que Raúl indique el cambio | — |
 | 8 | **Promociones** | Promociones + Business | Should | `promotions` + CRUD en el panel · Banner en `/tarjeta` · Promo en el pase (`changeMessage`) | El dueño publica una promo y llega a la web y al Wallet |
@@ -554,8 +559,8 @@ Cada rebanada termina en algo **desplegado y usable de punta a punta**, no en un
 | La aprobación de WhatsApp (Meta) tarda o se rechaza | Las pruebas de campo no arrancan a tiempo | Iniciar el trámite durante el desarrollo, no al final. El plan B es SMS (mismo Twilio Verify, otro `channel`). |
 | Supabase Auth + Twilio Verify con canal WhatsApp tiene limitaciones no documentadas | Rehacer la integración del OTP | **Spike en cuanto esté lista la cuenta de Twilio** (en paralelo a las rebanadas 4 a 6), para no descubrirlo en la rebanada 7. Alternativa: Send SMS Hook de Supabase + Twilio Messaging. El correo en desarrollo no depende de esto. |
 | El cambio de correo a WhatsApp deja restos (cuentas de prueba, textos, pruebas e2e con correo) | Correos de prueba entre los datos reales; inventario de datos incorrecto | El canal está aislado en `lib/auth/otp.ts`. La rebanada 7 incluye el borrado de las cuentas de prueba y una verificación de que no queda ningún `auth.users.email` de clientes. |
-| Celulares sin NFC, iPhone anterior al XS o Android con NFC apagado | Clientes que no pueden sellar | **QR rotativo de respaldo** desde `/caja` (3.5). Se mide la proporción NFC contra QR. |
-| Abuso del QR de respaldo (la caja lo muestra sin que haya cliente presente) | Sellos regalados | QR de 30 s y un solo uso, solo a solicitud. Las métricas muestran los sellos por QR para que el dueño los revise. |
+| Celulares sin NFC, iPhone anterior al XS o Android con NFC apagado | Clientes que no pueden sellar (v1.1) | En v1 no aplica: el sello es por el QR fijo del cliente (3.0). Cuando llegue el NFC, el QR del cliente queda como respaldo y se mide la proporción NFC contra QR. |
+| Abuso del escaneo (la caja escanea el QR de un cliente que no está presente, por ejemplo una captura de pantalla) | Sellos regalados | 1 sello por día en la base (opcional por negocio), el cliente puede rotar su QR desde `/tarjeta` y el dashboard muestra visitas y clientes para que el dueño los revise. |
 | Cuenta de caja compartida | Sin trazabilidad por persona; si se filtra la contraseña, alguien externo podría validar canjes | Rol `staff` sin configuración ni métricas, rotación de la contraseña cuando sale alguien, `audit_log`. Cuentas por persona si el dueño lo pide. |
 | Se pierde la cookie de sesión (otro navegador, cookies borradas, modo privado) | Fricción y un código extra pagado | La sesión se guarda en cookies del servidor (no `localStorage`). El enlace "Ver mi tarjeta" en el pase lleva al mismo navegador. Medir cuántos re-logins hay. |
 | Programar tags NTAG 424 DNA (SDM, diversificación, bloqueo) es delicado | Un tag mal programado o bloqueado se pierde | Comprar repuestos. Script probado contra vectores NXP. Un tag de práctica antes de los definitivos. |
@@ -565,7 +570,7 @@ Cada rebanada termina en algo **desplegado y usable de punta a punta**, no en un
 | Planes free durante el campo: términos de Vercel Hobby (no comercial), Supabase sin respaldos y con pausa por inactividad | Incumplir términos o perder datos reales | Decidido: free hasta que Raúl indique el cambio. Mientras tanto, respaldo manual semanal (ver 7). **Revisar los términos de Vercel antes de cobrar el piloto.** |
 | Google Wallet podría no soportar avisos por ubicación | El aviso de cercanía solo funciona en iPhone | Es *Could*. Se verifica al llegar a la rebanada 10. |
 | Reenvío inmediato de una URL recién tocada | Sello sin presencia | Riesgo residual aceptado (ver 5). Se monitorea con `tap_claims`. |
-| La RPC existente puede diferir de lo documentado | Sorpresas al modificarla | La migración *baseline* y las pruebas pgTAP van primero (rebanada 1). |
+| Producción sin crear | El paso a campo depende de una base nueva | Raúl crea la base oficial y aplica las migraciones después del merge a `main`; ver `CLAUDE.md` (Entornos). |
 
 ### 9.2 Decisiones tomadas y preguntas abiertas
 
@@ -579,6 +584,13 @@ Cada rebanada termina en algo **desplegado y usable de punta a punta**, no en un
 - Programa configurable desde el panel.
 - Planes free hasta nuevo aviso.
 - Borrado a los 12 meses sin visitas, con aviso previo.
+
+**Resueltas durante el MVP (2026-11-30 a 2026-12-08):**
+
+- v1 por QR fijo del cliente; NFC y Wallet pasan a v1.1 (2026-11-30).
+- `sellos-app` es la base de desarrollo y pruebas, sin Docker ni Supabase local; producción será una base nueva de Raúl (2026-12-06).
+- El dueño y el gerente ven el teléfono completo; la caja, enmascarado.
+- Claude integra a `dev` con el CI en verde y Raúl revisa como QA; `dev → main` lo aprueba Raúl (2026-12-08).
 
 **Abiertas:**
 
