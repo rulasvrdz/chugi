@@ -8,7 +8,7 @@ Las credenciales de las cuentas de prueba (dueño y caja) están en @test-creden
 Plataforma de lealtad para negocios físicos: el cliente suma una visita **sin descargar nada**.
 **v1 (MVP, desde 2026-11-30):** la tarjeta es una web con un **QR fijo del cliente** que el staff escanea con la cámara de su celular; el premio se canjea con un código de 6 dígitos que el staff teclea. **El sello NFC en caja y las tarjetas de Apple/Google Wallet llegan en v1.1**; su código ya existe en el repo pero está desactivado (no se borra).
 El piloto corre con **1 restaurante**, solo web, sobre una base multi-negocio.
-**Estado (2026-12-08):** el MVP por QR está completo en código (S0 a S9); falta el cierre S10 (CHUG-51): el QA de Raúl desde el celular.
+**Estado (2026-12-08):** el MVP por QR está completo (S0 a S10). Raúl aprobó el QA desde el celular el 2026-12-08. Lo siguiente es crear la base oficial y hacer el PR `dev → main`.
 
 **Plan vigente del MVP (léelo antes de tomar una story):** [`docs/MVP-2-DIAS.md`](docs/MVP-2-DIAS.md). Tiene las decisiones cerradas, las stories S0 a S10 con criterios y cómo retomar en otra sesión.
 

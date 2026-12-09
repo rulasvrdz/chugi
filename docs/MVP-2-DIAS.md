@@ -1,6 +1,6 @@
 # Chugi: plan de acción definitivo del MVP (QR en v1, corte de 2 días)
 
-**Estado:** aprobado por Raúl el 2026-11-30 · **S0 a S9 hechas (2026-12-08); S10 en curso: falta el QA de Raúl desde el celular** (actualizar al avanzar) · Punto de partida del plan: `origin/dev` en `ecf8b1c`, que ya incluía el NFC (CHUG-14, 15, 16) y el QR rotativo de caja (CHUG-22)
+**Estado:** aprobado por Raúl el 2026-11-30 · **S0 a S10 hechas: MVP completo, QA de Raúl aprobado el 2026-12-08** · Punto de partida del plan: `origin/dev` en `ecf8b1c`, que ya incluía el NFC (CHUG-14, 15, 16) y el QR rotativo de caja (CHUG-22)
 **Fuente de verdad** para retomar el trabajo en otra sesión. La delta 2 ya es la migración [`20261201021001_delta_2_mvp_qr.sql`](../supabase/migrations/20261201021001_delta_2_mvp_qr.sql) (S2 ✅ 2026-11-30, aplicada en `sellos-app`).
 
 ---
@@ -99,7 +99,7 @@ Leyenda: **Dep** = depende de. Las que comparten dep pueden correr **en paralelo
 | S7 | CHUG-49 | CHUG-2 | Nueva | `feature/CHUG-49-escaner-caja` · `71a9449` (#11) |
 | S8 | CHUG-21 | CHUG-5 | Existente | `feature/CHUG-21-canje-caja` · `5181767` (#12) |
 | S9 | CHUG-26 (dashboard), CHUG-32 (promociones), CHUG-50 (toggle diario) | CHUG-4, CHUG-6 | Existentes y nueva | `feature/CHUG-26-dashboard-dueno` · `6b624d9` (#14); borrar promociones: `fix/CHUG-32-borrar-promocion` · `5648a46` (#15) |
-| S10 | CHUG-51 | CHUG-1 | Nueva | `feature/CHUG-51-cierre-e2e` · `6d1b725` (#16); falta el QA de Raúl desde el celular |
+| S10 | CHUG-51 | CHUG-1 | Nueva | `feature/CHUG-51-cierre-e2e` · `6d1b725` (#16); QA de Raúl aprobado el 2026-12-08 |
 
 CHUG-22 (QR rotativo) queda sin uso en v1. CHUG-14, 15, 16 y 22 tienen el código hecho pero siguen en "Por hacer"; Raúl decide cuándo moverlas.
 
