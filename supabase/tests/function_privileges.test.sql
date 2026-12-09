@@ -1,6 +1,6 @@
 -- Permisos de ejecución de las funciones de public y RLS activo en todas las tablas.
 begin;
-select plan(25);
+select plan(27);
 
 select is(has_function_privilege('anon', 'public.handle_new_user()', 'execute'), false,
   'anon no ejecuta handle_new_user');
@@ -22,6 +22,8 @@ select is(has_function_privilege('anon', 'public.business_dashboard(uuid)', 'exe
   'anon no ejecuta business_dashboard');
 select is(has_function_privilege('anon', 'public.business_customers(uuid)', 'execute'), false,
   'anon no ejecuta business_customers');
+select is(has_function_privilege('anon', 'public.login_account_kind(text)', 'execute'), false,
+  'anon no ejecuta login_account_kind');
 
 -- grantee 0 = PUBLIC: ninguna función de public hereda EXECUTE de PUBLIC
 select is(
@@ -51,6 +53,8 @@ select is(has_function_privilege('authenticated', 'public.business_dashboard(uui
   'authenticated ejecuta business_dashboard');
 select is(has_function_privilege('authenticated', 'public.business_customers(uuid)', 'execute'), true,
   'authenticated ejecuta business_customers');
+select is(has_function_privilege('authenticated', 'public.login_account_kind(text)', 'execute'), false,
+  'authenticated no ejecuta login_account_kind (solo service_role)');
 select is(has_function_privilege('authenticated', 'public.guard_profile_changes()', 'execute'), false,
   'authenticated no ejecuta guard_profile_changes (es un trigger)');
 select is(has_function_privilege('authenticated', 'public.enforce_one_stamp_per_day()', 'execute'), false,

@@ -11,3 +11,17 @@ export function parseBusinessParam(raw: unknown): string | null {
   const parsed = businessId.safeParse(value);
   return parsed.success ? parsed.data : null;
 }
+
+// Lo que lee la cámara en "Vincular tarjeta": el QR de alta, https://<host>/registro?negocio=<uuid>.
+// Solo se toma el id del negocio; la URL leída nunca se abre ni se sigue.
+export function parseJoinUrl(text: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(text.trim());
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+  if (url.pathname !== '/registro') return null;
+  return parseBusinessParam(url.searchParams.get('negocio'));
+}

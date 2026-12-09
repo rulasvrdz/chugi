@@ -680,6 +680,7 @@ export type Database = {
         }[]
       }
       is_manager_of: { Args: { p_business_id: string }; Returns: boolean }
+      login_account_kind: { Args: { p_email: string }; Returns: string }
       is_member_of: { Args: { p_business_id: string }; Returns: boolean }
       request_redemption: {
         Args: { p_enrollment_id: string }

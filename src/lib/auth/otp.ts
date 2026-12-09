@@ -13,14 +13,18 @@ function getChannel(): Channel {
   throw new Error(`AUTH_OTP_CHANNEL=${channel} todavía no está implementado`);
 }
 
-// Pide el código. Crea la cuenta si el correo es nuevo (el trigger handle_new_user crea
-// el perfil). No registra el correo ni el código.
-export async function sendCode(email: string): Promise<{ ok: boolean }> {
+// Pide el código. Con createUser crea la cuenta si el correo es nuevo (el trigger
+// handle_new_user crea el perfil); sin él, solo entra a una cuenta que ya existe (login del
+// cliente), sin dejar usuarios huérfanos. No registra el correo ni el código.
+export async function sendCode(
+  email: string,
+  { createUser }: { createUser: boolean },
+): Promise<{ ok: boolean }> {
   getChannel();
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { shouldCreateUser: true },
+    options: { shouldCreateUser: createUser },
   });
   return { ok: !error };
 }

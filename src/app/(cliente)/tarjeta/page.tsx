@@ -1,7 +1,10 @@
 import QRCode from 'qrcode';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { PageFallback } from '@/components/page-fallback';
+import { describeEnrollError } from '@/lib/card/errors';
+import { parseBusinessParam } from '@/lib/card/join-link';
 import { countAvailableStamps } from '@/lib/card/stamps';
 import { describeCardStatus } from '@/lib/card/status';
 import { createClient } from '@/lib/supabase/server';
@@ -10,10 +13,17 @@ import { RotateButton } from './rotate-button';
 
 export const metadata = { title: 'Mi tarjeta · Chugi' };
 
-export default function TarjetaPage() {
+// ?negocio=<uuid> elige la tarjeta de ese negocio; sin él, la primera. Esta página nunca
+// inscribe: abrir un enlace no es consentimiento. Si falta la inscripción, /registro pide
+// confirmarla con un botón (CHUG-55).
+export default function TarjetaPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ negocio?: string | string[] }>;
+}) {
   return (
     <Suspense fallback={<PageFallback />}>
-      <TarjetaContent />
+      <TarjetaContent searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -24,6 +34,9 @@ function Message({ title, detail }: { title: string; detail: string }) {
       <div role="status" className="flex max-w-sm flex-col gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         <p className="text-zinc-600 dark:text-zinc-400">{detail}</p>
+        <Link href="/perfil" className="underline underline-offset-4">
+          Mis tarjetas
+        </Link>
       </div>
     </main>
   );
@@ -40,42 +53,79 @@ async function qrDataUri(token: string): Promise<string> {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
-async function TarjetaContent() {
+async function TarjetaContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ negocio?: string | string[] }>;
+}) {
+  const requested = parseBusinessParam((await searchParams).negocio);
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect('/registro');
+  if (!user) redirect('/login');
 
-  // Sin aviso de privacidad aceptado el registro quedó a medias.
+  // Sin aviso de privacidad aceptado el registro quedó a medias: el login lo completa.
   const { data: profile } = await supabase
     .from('profiles')
     .select('privacy_accepted_at')
     .eq('id', user.id)
     .maybeSingle();
-  if (!profile?.privacy_accepted_at) redirect('/registro');
+  if (!profile?.privacy_accepted_at) redirect('/login');
 
-  // RLS limita las inscripciones a las del propio cliente. Piloto de 1 negocio: se muestra
-  // la primera.
-  const { data: enrollments } = await supabase
+  // RLS limita las inscripciones a las del propio cliente. Sin ?negocio se muestra la
+  // primera; sin ninguna, el perfil ofrece "Vincular tarjeta".
+  let query = supabase
+    .from('enrollments')
+    .select('business_id')
+    .eq('customer_id', user.id);
+  if (requested) query = query.eq('business_id', requested);
+  const { data: existing } = await query
+    .order('created_at', { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  if (!existing) {
+    redirect(
+      requested
+        ? `/registro?negocio=${encodeURIComponent(requested)}`
+        : '/perfil',
+    );
+  }
+  const businessId = existing.business_id;
+
+  const card = await supabase.rpc('get_my_card', {
+    p_business_id: businessId,
+  });
+  const cardRow = card.data?.[0];
+  if (card.error || !cardRow) {
+    return (
+      <Message
+        title="No pudimos cargar tu tarjeta"
+        detail={
+          card.error
+            ? describeEnrollError(card.error.message)
+            : 'Intenta de nuevo en un momento.'
+        }
+      />
+    );
+  }
+
+  const { data: enrollment } = await supabase
     .from('enrollments')
     .select('id, business_id, businesses(name)')
-    .eq('customer_id', user.id)
-    .order('created_at', { ascending: true })
-    .limit(1);
-  const enrollment = enrollments?.[0];
+    .eq('id', cardRow.card_enrollment_id)
+    .maybeSingle();
   if (!enrollment) {
     return (
       <Message
-        title="Escanea el QR del negocio"
-        detail="Para tener tu tarjeta, escanea el QR de alta que te muestra el negocio."
+        title="No pudimos cargar tu tarjeta"
+        detail="Intenta de nuevo en un momento."
       />
     );
   }
 
   const now = new Date();
-  const [card, program, visits, promotions] = await Promise.all([
-    supabase.rpc('get_my_card', { p_business_id: enrollment.business_id }),
+  const [program, visits, promotions] = await Promise.all([
     supabase
       .from('stamp_programs')
       .select('stamps_required, reward_description')
@@ -95,15 +145,7 @@ async function TarjetaContent() {
       .order('created_at', { ascending: false }),
   ]);
 
-  const token = card.data?.[0]?.card_qr_token;
-  if (!token) {
-    return (
-      <Message
-        title="No pudimos cargar tu tarjeta"
-        detail="Intenta de nuevo en un momento."
-      />
-    );
-  }
+  const token = cardRow.card_qr_token;
   if (!program.data) {
     return (
       <Message
@@ -123,9 +165,12 @@ async function TarjetaContent() {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-6 p-8">
       <header>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          {enrollment.businesses?.name}
-        </p>
+        <div className="flex items-center justify-between gap-4 text-sm text-zinc-600 dark:text-zinc-400">
+          <p>{enrollment.businesses?.name}</p>
+          <Link href="/perfil" className="underline underline-offset-4">
+            Mis tarjetas
+          </Link>
+        </div>
         <h1 className="text-2xl font-semibold tracking-tight">
           {status.title}
         </h1>

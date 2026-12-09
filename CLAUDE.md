@@ -58,9 +58,11 @@ Next.js (App Router, TypeScript strict) en Vercel · Supabase (`sellos-app`: Pos
 ```
 src/
   app/
-    (cliente)/        registro/, tarjeta/ (QR, progreso, canje), privacidad/
+    (cliente)/        registro/ (QR de alta), tarjeta/ (QR, progreso, canje; ?negocio= elige la tarjeta),
+                      perfil/ (mis tarjetas y "Vincular tarjeta"), privacidad/
                       NFC (desactivado en v1): t/ (validación del tap), sello/, q/ (QR rotativo de caja)
-    (panel)/          panel/ (dueño/gerente: dashboard, toggle "1 sello por día", QR de alta; promociones/, qr-alta/),
+    (panel)/          login/ (login unificado de todos: correo, luego contraseña, código o registro),
+                      panel/ (dueño/gerente: dashboard, toggle "1 sello por día", QR de alta; promociones/, qr-alta/),
                       caja/ (cuenta compartida: escáner de QR y canje)
     api/wallet/       v1.1: apple/ (pase + web service PassKit), google/
   lib/
