@@ -2,11 +2,7 @@
 
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
-import {
-  completeRegistration,
-  requestCode,
-  type RegistroState,
-} from './actions';
+import { completeRegistration, type RegistroState } from './actions';
 
 const input =
   'rounded-md border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700';
@@ -40,57 +36,22 @@ function looksMinor(birthdate: string): boolean {
   return birthdate > cutoff.toISOString().slice(0, 10);
 }
 
-// El id del negocio viaja en un campo oculto en los dos pasos; es público (no un secreto) y
-// el servidor lo vuelve a validar.
-export function RegistroForm({ negocio }: { negocio: string | null }) {
-  const initial: RegistroState = { step: 'email', email: '' };
-  const [emailState, emailAction, emailPending] = useActionState(
-    requestCode,
-    initial,
-  );
+// Paso del registro en el login unificado (CHUG-55): el correo ya se pidió y el código ya
+// se mandó. El id del negocio (QR de alta) viaja en un campo oculto; es público y el
+// servidor lo vuelve a validar.
+export function ProfileStep({
+  email,
+  negocio,
+}: {
+  email: string;
+  negocio: string | null;
+}) {
   const [codeState, codeAction, codePending] = useActionState(
     completeRegistration,
-    emailState,
+    { email } satisfies RegistroState,
   );
   const [birthdate, setBirthdate] = useState('');
   const minor = looksMinor(birthdate);
-
-  // El paso 2 arranca cuando el servidor confirma que mandó el código.
-  const inCodeStep = emailState.step === 'code';
-  const email = emailState.email;
-
-  if (!inCodeStep) {
-    return (
-      <form
-        action={emailAction}
-        className="flex w-full max-w-sm flex-col gap-4"
-      >
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Crea tu tarjeta
-        </h1>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Te mandamos un código a tu correo. Sin contraseñas.
-        </p>
-        <ErrorMessage message={emailState.error} />
-        {negocio ? (
-          <input type="hidden" name="negocio" value={negocio} />
-        ) : null}
-        <label className="flex flex-col gap-1 text-sm">
-          Correo
-          <input
-            name="email"
-            type="email"
-            autoComplete="email"
-            required
-            className={input}
-          />
-        </label>
-        <button type="submit" disabled={emailPending} className={button}>
-          {emailPending ? 'Enviando…' : 'Enviar código'}
-        </button>
-      </form>
-    );
-  }
 
   return (
     <form action={codeAction} className="flex w-full max-w-sm flex-col gap-4">
@@ -170,7 +131,11 @@ export function RegistroForm({ negocio }: { negocio: string | null }) {
       )}
 
       <button type="submit" disabled={codePending} className={button}>
-        {codePending ? 'Verificando…' : 'Crear mi tarjeta'}
+        {codePending
+          ? 'Verificando…'
+          : negocio
+            ? 'Crear mi tarjeta'
+            : 'Crear mi cuenta'}
       </button>
     </form>
   );

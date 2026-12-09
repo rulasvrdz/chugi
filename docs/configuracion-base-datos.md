@@ -393,3 +393,19 @@ Migración `20261208092800_delta_3_dashboard.sql` (aplicada en `sellos-app` el 2
 - El interruptor `businesses.one_stamp_per_day` (CHUG-50) no necesita función: lo cubre la política `businesses_update_managers`. Las pruebas confirman que el staff y el dueño de otro negocio no lo cambian (0 filas) y que dueño y gerente sí.
 
 **Advisors (`get_advisors`)**: sin cambios en INFO. En WARN, `authenticated_security_definer_function_executable` sube en 2 (`business_dashboard` y `business_customers`), intencionales: cada una valida `auth.uid()` y `is_manager_of`.
+
+## 20. Delta 4: login unificado (CHUG-55)
+
+Migración `20261209042527_delta_4_login_account_kind.sql` (aplicada en `sellos-app` el 2026-12-08; pruebas en `supabase/tests/delta_4.test.sql`). Flujo en [`PLAN.md`](./PLAN.md) §3.2.
+
+**Función nueva**: `login_account_kind(p_email text) returns text`. Devuelve `staff` (tiene membresía en `business_members`, con cualquier rol), `customer` (perfil con `privacy_accepted_at`) o `none` (sin cuenta, o con el registro a medias). Compara el correo sin mayúsculas ni espacios. La membresía se revisa primero porque toda cuenta tiene perfil (`handle_new_user`).
+
+**Quién la ejecuta**: solo `service_role`, desde la Server Action del login con el cliente admin. Se revocó de `PUBLIC`, `anon` y `authenticated`: desde el navegador no sirve para enumerar correos. `authenticated` recibe 42501.
+
+**Decisiones**
+
+- `SECURITY DEFINER`, `STABLE` y `search_path` fijo, porque `auth.users` no se expone por la API.
+- No devuelve ids, nombres ni roles concretos, solo el tipo de cuenta. El correo no se registra en logs.
+- Revelar el tipo de cuenta en la pantalla de login es una decisión de Raúl (2026-12-08).
+
+**Advisors (`get_advisors`)**: sin cambios (9 WARN, los mismos que en §19). La función no aparece en `authenticated_security_definer_function_executable` porque ni `anon` ni `authenticated` la pueden ejecutar.

@@ -187,7 +187,19 @@ sequenceDiagram
 
 ### 3.2 Registro con celular + código
 
-> **v1:** el cliente se registra en `/registro` con **correo + código de 6 dígitos** (Supabase email OTP; SMTP de Gmail temporal). El registro además captura la **fecha de cumpleaños** (una sola vez; la base la bloquea), el consentimiento del aviso de privacidad y, por separado, el de marketing. Los menores de 18 pueden registrarse y sumar sellos, con marketing bloqueado en la base. El flujo con celular y WhatsApp descrito abajo es el de campo.
+> **v1:** el cliente se registra con **correo + código de 6 dígitos** (Supabase email OTP; SMTP de Gmail temporal). El registro además captura la **fecha de cumpleaños** (una sola vez; la base la bloquea), el consentimiento del aviso de privacidad y, por separado, el de marketing. Los menores de 18 pueden registrarse y sumar sellos, con marketing bloqueado en la base. El flujo con celular y WhatsApp descrito abajo es el de campo.
+>
+> **Login unificado (CHUG-55, 2026-12-08).** `/login` es la única entrada para todos y pide primero **solo el correo**. El servidor consulta `login_account_kind` (solo `service_role`; `configuracion-base-datos.md` §20) y decide el paso siguiente:
+>
+> - **Dueño, gerente o caja** (tiene membresía): pide la contraseña.
+> - **Cliente registrado** (aviso aceptado): manda el código **sin crear cuenta** (`shouldCreateUser: false`) y lo lleva a su tarjeta.
+> - **Sin cuenta o con el registro a medias:** manda el código, que crea la cuenta, y en la misma pantalla pide nombre, cumpleaños y aviso. Puede quedar sin negocio.
+>
+> El registro ya no es el login del cliente, porque un cliente tendrá **varias tarjetas, una por negocio**. `/registro?negocio=<id>` (el QR de alta) muestra el mismo formulario y al terminar inscribe en ese negocio. Si el cliente ya tiene sesión, confirma con el botón **"Agregar tarjeta"**, que le avisa que el negocio verá su nombre, celular y visitas. `/perfil` lista sus tarjetas y tiene **"Vincular tarjeta"**: la cámara lee el QR de alta y la inscripción se hace sin repetir el registro. `/tarjeta?negocio=<id>` muestra la de ese negocio; sin tarjetas, `/tarjeta` manda a `/perfil`.
+>
+> **Solo se inscribe con una acción explícita del cliente:** escanear en "Vincular tarjeta", enviar el código o el registro desde el QR de alta, o tocar "Agregar tarjeta". Abrir un enlace no inscribe. Si no, un negocio podría mandarle a un cliente con sesión un enlace `/tarjeta?negocio=…` y ver sus datos sin que el cliente lo decidiera.
+>
+> **Decisión de Raúl:** el primer paso revela si un correo tiene cuenta y de qué tipo. Se acepta a cambio de un flujo más claro. Lo mitigan los límites de envío de Supabase Auth y las contraseñas largas de las cuentas de negocio.
 
 Objetivo: **menos de 30 s en caja**. Solo hay un registro por cliente y por plataforma, no por negocio.
 

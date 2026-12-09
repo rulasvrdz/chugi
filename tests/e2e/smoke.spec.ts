@@ -5,12 +5,9 @@ test('la portada carga', async ({ page }) => {
   await expect(page).toHaveTitle('Chugi');
 });
 
-test('/tarjeta sin sesión manda al registro', async ({ page }) => {
-  await page.goto('/tarjeta');
-  await expect(page).toHaveURL(/\/registro$/);
-});
-
 for (const ruta of [
+  '/tarjeta',
+  '/perfil',
   '/panel',
   '/panel/promociones',
   '/panel/qr-alta',
@@ -30,4 +27,14 @@ test('/registro con ?negocio carga el formulario de correo', async ({
     page.getByRole('heading', { name: 'Crea tu tarjeta' }),
   ).toBeVisible();
   await expect(page.getByLabel('Correo')).toBeVisible();
+});
+
+test('/login pide primero solo el correo', async ({ page }) => {
+  await page.goto('/login');
+  await expect(
+    page.getByRole('heading', { name: 'Iniciar sesión' }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Correo')).toBeVisible();
+  await expect(page.getByLabel('Contraseña')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible();
 });

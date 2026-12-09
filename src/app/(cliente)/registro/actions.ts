@@ -1,50 +1,25 @@
 'use server';
 
 import { redirect } from 'next/navigation';
-import { sendCode, verifyCode } from '@/lib/auth/otp';
+import { verifyCode } from '@/lib/auth/otp';
 import { describeEnrollError } from '@/lib/card/errors';
 import { parseBusinessParam } from '@/lib/card/join-link';
 import {
   PRIVACY_NOTICE_VERSION,
-  emailSchema,
   parseRegistration,
 } from '@/lib/auth/register-schema';
 import { createClient } from '@/lib/supabase/server';
 
 export type RegistroState = {
-  step: 'email' | 'code';
   email: string;
   error?: string;
 };
 
 const GENERIC_ERROR = 'No pudimos completar el registro. Intenta de nuevo.';
 
-// Paso 1: pide el código. El mensaje de éxito es el mismo exista o no el correo, y no se
-// registra ni el correo ni el código.
-export async function requestCode(
-  _previous: RegistroState,
-  formData: FormData,
-): Promise<RegistroState> {
-  const parsed = emailSchema.safeParse({ email: formData.get('email') });
-  if (!parsed.success) {
-    return { step: 'email', email: '', error: 'Escribe un correo válido.' };
-  }
-  const { email } = parsed.data;
-
-  const sent = await sendCode(email);
-  if (!sent.ok) {
-    return {
-      step: 'email',
-      email,
-      error:
-        'No pudimos enviar el código. Espera un minuto e intenta de nuevo.',
-    };
-  }
-  return { step: 'code', email };
-}
-
-// Paso 2: verifica el código y guarda lo que el cliente aceptó y capturó. Las reglas que
-// importan (cumpleaños inmutable, sin marketing para menores) las hace cumplir la base.
+// Paso de registro del login unificado (CHUG-55): el código ya se mandó desde login/actions.ts.
+// Verifica el código y guarda lo que el cliente aceptó y capturó. Las reglas que importan
+// (cumpleaños inmutable, sin marketing para menores) las hace cumplir la base.
 export async function completeRegistration(
   _previous: RegistroState,
   formData: FormData,
@@ -59,7 +34,7 @@ export async function completeRegistration(
     marketing: formData.get('marketing') === 'on',
     guardianOk: formData.get('guardianOk') === 'on',
   });
-  if (!parsed.ok) return { step: 'code', email, error: parsed.message };
+  if (!parsed.ok) return { email, error: parsed.message };
   const data = parsed.data;
 
   const supabase = await createClient();
@@ -71,7 +46,7 @@ export async function completeRegistration(
     if (current.user?.email === data.email) userId = current.user.id;
   }
   if (!userId) {
-    return { step: 'code', email, error: 'El código es incorrecto o venció.' };
+    return { email, error: 'El código es incorrecto o venció.' };
   }
 
   // Quien ya aceptó el aviso no vuelve a capturar nada (el cumpleaños no se puede cambiar).
@@ -91,7 +66,7 @@ export async function completeRegistration(
         privacy_accepted_at: new Date().toISOString(),
       })
       .eq('id', userId);
-    if (error) return { step: 'code', email, error: GENERIC_ERROR };
+    if (error) return { email, error: GENERIC_ERROR };
   }
 
   // Inscripción: el QR de alta del negocio trae su id. get_my_card crea la inscripción si no
@@ -104,9 +79,14 @@ export async function completeRegistration(
       p_business_id: businessId,
     });
     if (error) {
-      return { step: 'code', email, error: describeEnrollError(error.message) };
+      return { email, error: describeEnrollError(error.message) };
     }
   }
 
-  redirect('/tarjeta');
+  // Sin negocio (registro desde /login), /tarjeta lo manda al perfil para vincular una.
+  redirect(
+    businessId
+      ? `/tarjeta?negocio=${encodeURIComponent(businessId)}`
+      : '/tarjeta',
+  );
 }
